@@ -1,37 +1,31 @@
-> **Read this first.** interplab is a research kit for a person and a coding agent. It checks a study before money
-> is spent, caps the run and keeps a record.
-> It stops honest mistakes. It does **not** stop an agent set on getting around the checks, because they run on the same
-> machine the agent controls, and it is not a financial control. [docs/LIMITS.md](docs/LIMITS.md) lists every way
-> around them that we know of.
-> Paid GPU routes are experimental: they need `--experimental`. Provided as is, with no promise of support.
+# interplab
 
-# interplab: an interpretability lab that a coding agent runs for you
+**An interpretability lab that a coding agent runs for you.** Ask a question about an open model ("which neurons make
+it do this?") and set a budget. Your agent designs the study, locks the plan before any data exists, runs it on a
+rented GPU under a spending cap and writes it up. Nothing spends money until you say yes.
 
-interplab lets an AI coding agent run mechanistic interpretability studies on open models, on rented GPUs. You bring a
-question ("which neurons make the model do this?") and a budget. The agent designs the study, locks the plan before any
-data exists, checks it, runs it under a spending cap and writes it up. Nothing spends money until you say so.
+- **Neuron tools.** `record`, `ablate` and `steer` single MLP neurons of Qwen3 models, score text by neuron
+  activation, and trace which neurons drive an output.
+- **A study loop with guardrails.** A study spec checked before any spend, a lock on the plan and the pass bar, a
+  budget ledger and a GPU work queue on Lambda Cloud.
+- **Rules and skills for the agent.** `AGENTS.md`, `CLAUDE.md` and step-by-step skills, so Claude Code or Codex runs
+  the same loop every time.
+- **A free demo.** Ten minutes on a CPU, with no accounts, keys or GPU
+  ([below](#try-it-in-ten-minutes-with-no-accounts)).
 
-**What is in it.** GPU operations that `record`, `ablate` and `steer` single MLP neurons of Qwen3 models and score text
-by neuron activation, plus a hook library with attribution (which neurons drive an output). Around them: a study spec
-that is checked before any spend, a lock on the plan and the pass bar, a budget ledger, a GPU work queue, and rules and
-step-by-step skills for the agent. It is not a general interpretability library: [TransformerLens] and [nnsight]
-cover far more models and methods. What interplab adds is the whole study loop, run by an agent, with guardrails.
+It is not a general interpretability library: [TransformerLens] and [nnsight] cover far more models and methods.
+interplab adds the whole study loop, run by an agent. MIT license, see [LICENSE](LICENSE).
 
 [TransformerLens]: https://pypi.org/project/transformer-lens/
 [nnsight]: https://pypi.org/project/nnsight/
 
-**Who it is for.** One person who does research that fits on a rented GPU for hours, not weeks, and works with a coding
-agent that reads `AGENTS.md` or `CLAUDE.md`. The kit ships eight operations: `echo`, `generate`, `agent_episode`,
-`api_agent_episode`, `record`, `ablate`, `steer` and `score_text`. All model operations use the Hugging Face
-`transformers` backend. A study can add its own operation. There is no fine-tuning operation and no large-model
-serving stack. It has been tested on Python 3.12 on Linux. macOS is expected to work and was not tested. Windows is not
-supported (the ledger uses file locks).
+> **Before you rely on it.** The checks stop honest mistakes. The kit does **not** stop an agent set on getting around
+> them, because they run on the machine the agent controls, and they are not a financial control.
+> [docs/LIMITS.md](docs/LIMITS.md) lists every way around them that we know of. Paid GPU routes are experimental:
+> they need `--experimental`. Provided as is, with no promise of support.
 
-**License.** MIT, see [LICENSE](LICENSE).
-
-**If the machine that launched a GPU dies, the GPU keeps billing.** The watchdog, the controller and the result fetcher
-run on the machine that launched the GPU. If that machine restarts or loses power, nothing on the GPU host and nothing at
-the provider stops the instance. The host holds no key of yours, so it cannot end itself. Check and end it yourself:
+**If the machine that launched a GPU dies, the GPU keeps billing.** The watchdog and controller run on that machine,
+and the GPU host holds no key of yours, so nothing ends the instance. Check and end it yourself:
 
 ```
 python -m interplab.infra.gpu_access --out runs/access.json
@@ -39,12 +33,16 @@ python -m interplab.exp warm status
 python -m interplab.exp warm release --all
 ```
 
-The first command lists every live instance on the account. The other two know only the hosts that a finished study
-left warm. If a run was going, give the same `run` command again: it re-attaches and finishes. End anything that is
-still up in the provider's console. The provider's invoice is the bill. See [docs/GPU.md](docs/GPU.md).
+The first command lists every live instance on the account; the other two know only hosts a finished study left warm.
+If a run was going, give the same `run` command again: it re-attaches and finishes. End anything still up in the
+provider's console. See [docs/GPU.md](docs/GPU.md) and [Status and limits](#status-and-limits).
 
-It is a lab tool that has met real failures, not a hardened product. Read [Status and limits](#status-and-limits)
-before you rely on it.
+**Who it is for.** One person who does research that fits on a rented GPU for hours, not weeks, and works with a coding
+agent that reads `AGENTS.md` or `CLAUDE.md`. The kit ships eight operations: `echo`, `generate`, `agent_episode`,
+`api_agent_episode`, `record`, `ablate`, `steer` and `score_text`. All model operations use the Hugging Face
+`transformers` backend. A study can add its own operation. There is no fine-tuning operation and no large-model
+serving stack. It has been tested on Python 3.12 on Linux. macOS is expected to work and was not tested. Windows is not
+supported (the ledger uses file locks).
 
 ## Who it is not for
 
@@ -57,8 +55,6 @@ before you rely on it.
   [docs/COMPARISON.md](docs/COMPARISON.md) for tools that do other things better.
 
 ## Try it in ten minutes, with no accounts
-
-In the private trial? Read [docs/TESTERS.md](docs/TESTERS.md) first.
 
 You need Python 3.12 and about 1 GB of disk. You need no account, no key and no GPU.
 
@@ -406,7 +402,6 @@ runs/               raw outputs (ignored by git)
 Docs:
 
 - [docs/LIMITS.md](docs/LIMITS.md): what the checks stop, and every way around them we know of.
-- [docs/TESTERS.md](docs/TESTERS.md): the guide for people in the private trial: what to do, record and report.
 - [docs/FIRST_STUDY.md](docs/FIRST_STUDY.md): make your own study from the demo.
 - [docs/ACCOUNTS.md](docs/ACCOUNTS.md): create the accounts, with free checks.
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): the study framework.

@@ -279,7 +279,7 @@ def main(argv=None) -> int:
           f"  2. cd {r['out']}\n"
           "     git remote add origin <repository link>\n"
           "     git push -u origin main\n"
-          "  3. Add the testers under Settings, then Collaborators, with read access (issues need no more).")
+          "  3. Add collaborators under Settings, then Collaborators, if others should see it.")
     return 0
 
 
