@@ -6,7 +6,7 @@ build-backend = "hatchling.build"
 name = "interplab"
 version = "0.1.0"
 license = "MIT"
-description = "An interpretability lab that a coding agent runs on rented GPUs: record, ablate and steer neurons of open models; every study is checked before money is spent, capped and recorded."
+description = "Your coding agent runs interpretability experiments on open models. It plans the study, runs it on a GPU within your budget, and writes it up."
 readme = "README.md"
 requires-python = ">=3.12,<3.13"
 # The code imports only numpy at load time. Everything else is imported late, inside the function that needs it,
