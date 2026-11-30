@@ -1,0 +1,68 @@
+launch command sent at 2026-11-28T13:47:52Z
+chain: link 1 of 2: studies/surprisal_demo/study.json
+keep-warm: no live warm host in the registry; starting a new warm host. After a normal end it stays up idle up to 30 min: worst case idle cost 30 min x 1.29 USD/h = 0.65 USD (--no-keep-warm closes it at the end; `warm release` closes it sooner)
+hf-sync on: results go to kit_e2e_20261128/surprisal_demo every 20 units and after each wave, local npz evicted once verified
+wave 0: 8 of 8 units to run
+shared host: instance check: 0 live of 2
+13:47:55 capacity for gpu_1x_rtx6000 after 0 checks (also gpu_1x_a6000, gpu_1x_a10)
+13:47:57 launched gpu_1x_rtx6000 <region> <instance> $0.69/h
+{"launch": <pid>, "watchdog": <pid>, "fetch": <pid>}
+shared host: waiting for the host to become reachable ... (repeated while the machine boots)
+shared host: host reachable after 37 tries
+shared host open (gpu_phase-20261128T134753-3eff): runs/exp/surprisal_demo/warm_host; studies join with --shared-host runs/exp/surprisal_demo/warm_host
+13:54:22 pool: 8 units (0 done, 0 failed, 8 pending, 0 claimed), 1 min of work, max_gpus 1
+13:54:22 launching w01 (1 of max 1; 1 min unclaimed)
+WARNING: the shared host has 108.5 min left, under this study's 120.0 min; its slot ends at the host's deadline
+queued on the shared host: surprisal_demo slot s0001_surprisal_demo (120.0 min)
+13:54:35 [w01] live (shared, 0.69 USD/h)
+13:54:35 [w01] claimed w01-b0001: 8 units, 0.6 min
+keep-warm: the host is kept (normal)
+hf-sync: uploaded 8 file(s) of 8 unit(s) to kit_e2e_20261128/surprisal_demo
+detached from the shared host: s0001_surprisal_demo 46 s, 0.0088 USD (stop)
+13:55:20 [w01] closed: queue empty; 8 units in 1 batches
+13:55:22 no launch: no unclaimed work
+13:55:22 pool ended: 8 done, 0 failed, 0 left; 0.01 USD (receipts, hard limits for the unknown)
+KEEP-WARM (normal): the GPU host stays up idle until 14:25:22 UTC (30 min, up to 0.34 USD at 0.69 USD/h). The next `run` attaches by itself; close it now: python -m studykit.exp warm release --all
+hf-sync done: 8 file(s) verified, 0 evicted, 0 unit(s) pending, 0 failure(s)
+warm host: STILL UP after a normal end, idle up to 30 min, worst case 0.34 USD idle. Fix and rerun: `python -m studykit.exp run SPEC` (it attaches by itself). Close it: `python -m studykit.exp warm release --all`
+ledger: once every GPU of this run is closed (a warm host too: `warm release --all`), settle the reservation with the real cost: python -m studykit.ledger settle --step surprisal_demo --usd <USD> --receipt studies/surprisal_demo/receipts/costs.jsonl
+chain: link 1 passed (auc_shuffled_higher = 0.99875; bar >= 0.9)
+chain: link 2 of 2: studies/length_demo/study.json
+keep-warm: attaching to the warm host runs/exp/surprisal_demo/warm_host (instance <instance>, 107.5 min left); it stays up idle up to 30 min after this study, worst case 0.34 USD idle
+hf-sync on: results go to kit_e2e_20261128/length_demo every 20 units and after each wave, local npz evicted once verified
+wave 0: 48 of 48 units to run
+13:55:22 pool: 0 units (0 done, 0 failed, 0 pending, 0 claimed), 0 min of work, max_gpus 1
+13:55:22 no launch: no unclaimed work
+13:55:27 launching w01 (1 of max 1; 19 min unclaimed)
+queued on the shared host: length_demo slot s0002_length_demo (45.0 min)
+13:55:34 [w01] live (shared, 0.69 USD/h)
+13:55:34 [w01] claimed w01-b0001: 38 units, 15.2 min
+hf-sync: uploaded 20 file(s) of 20 unit(s) to kit_e2e_20261128/length_demo
+13:59:34 [w01] claimed w01-b0002: 10 units, 4.0 min
+hf-sync: uploaded 20 file(s) of 20 unit(s) to kit_e2e_20261128/length_demo
+hf-sync: uploaded 1 file(s) of 1 unit(s) to kit_e2e_20261128/length_demo
+hf-sync: uploaded 1 file(s) of 1 unit(s) to kit_e2e_20261128/length_demo
+keep-warm: the host is kept (normal)
+hf-sync: uploaded 6 file(s) of 6 unit(s) to kit_e2e_20261128/length_demo
+detached from the shared host: s0002_length_demo 283 s, 0.0543 USD (stop)
+14:00:18 [w01] closed: queue empty; 48 units in 2 batches
+14:00:22 no launch: no unclaimed work
+14:00:22 pool ended: 48 done, 0 failed, 0 left; 0.05 USD (receipts, hard limits for the unknown)
+KEEP-WARM (normal): the GPU host stays up idle until 14:30:23 UTC (30 min, up to 0.34 USD at 0.69 USD/h). The next `run` attaches by itself; close it now: python -m studykit.exp warm release --all
+hf-sync done: 48 file(s) verified, 0 evicted, 0 unit(s) pending, 0 failure(s)
+warm host: STILL UP after a normal end, idle up to 30 min, worst case 0.34 USD idle. Fix and rerun: `python -m studykit.exp run SPEC` (it attaches by itself). Close it: `python -m studykit.exp warm release --all`
+ledger: once every GPU of this run is closed (a warm host too: `warm release --all`), settle the reservation with the real cost: python -m studykit.ledger settle --step length_demo --usd <USD> --receipt studies/length_demo/receipts/costs.jsonl
+chain: link 2 passed (auc_detailed_longer = 1.0; bar >= 0.9)
+stop file sent to the shared host
+shared host closed: {'seconds': 1139.8911881446838, 'cost_usd': 0.2185, 'host': 'gpu_1x_rtx6000'}
+keep-warm released: held 6.532 min, 0.0751 USD
+chain: closed the warm host left by studies/length_demo/study.json (termination verified: True)
+
+chain summary
+  1. passed       studies/surprisal_demo/study.json   auc_shuffled_higher = 0.99875; bar >= 0.9
+  2. passed       studies/length_demo/study.json   auc_detailed_longer = 1.0; bar >= 0.9
+  every link passed
+chain record: runs/exp/chains/chain_20261128T140725Z.json
+ledger: settle each link that ran with its real cost (python -m studykit.ledger settle --step <id> --usd <USD>); release the reservation of a link that did not run (python -m studykit.ledger release --step <id>)
+chain exit 0
+ended at 2026-11-28T14:07:26Z

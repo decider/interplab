@@ -1,0 +1,44 @@
+[build-system]
+requires = ["hatchling==1.27.0"]
+build-backend = "hatchling.build"
+
+[project]
+name = "studygate"
+version = "0.1.0"
+license = "MIT"
+description = "A starter project for running your own research with an AI coding agent on rented GPUs: every study is checked before money is spent, capped and recorded."
+readme = "README.md"
+requires-python = ">=3.12,<3.13"
+# The code imports only numpy at load time. Everything else is imported late, inside the function that needs it,
+# so the free quickstart needs no account and no model library beyond the "cpu-model" extra below.
+dependencies = ["numpy==2.2.6"]
+
+[project.optional-dependencies]
+# The tiny test model (smoke tests, `run --backend local`). torch must come from the CPU index; see README.md.
+#   uv pip install torch==2.8.0 transformers==5.22.1 accelerate==1.10.1 --torch-backend cpu
+cpu-model = ["torch==2.8.0", "transformers==5.22.1", "accelerate==1.10.1"]
+# scikit-learn is imported by studygate/common/stats.py only for `auc_labels` (ROC AUC); scipy is not imported by the
+# code and is pinned only because scikit-learn needs it. The demo study needs neither.
+analysis = ["scikit-learn==1.7.2", "scipy==1.16.3"]
+# Results storage in your private Hugging Face dataset (studygate/infra/hf_store.py).
+store = ["huggingface_hub==2.4.0"]
+# LLM judges and API episodes (studygate/common/llm.py). The version the kit's own paid test used.
+judge = ["anthropic==2.14.0"]
+# Only for studygate/infra/jupyter_term.py, a debugging tool that opens a terminal on a GPU host.
+debug = ["websocket-client"]
+# What the GPU host installs for itself (studygate/config/host_config.json, "pins.host_packages"). You do not install
+# these locally; the boot script does it on the rented machine. Listed here so the pins live in one readable place.
+gpu-host = ["torch==2.8.0", "transformers==5.22.1", "tokenizers==0.23.3", "safetensors==0.8.0",
+            "huggingface_hub==2.4.0", "numpy==2.5.4"]
+
+[dependency-groups]
+dev = ["pytest==8.4.2", "pytest-xdist==3.8.0"]
+
+[tool.hatch.build.targets.wheel]
+packages = ["studygate"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+# pytest deletes each passing test's tmp_path when the test ends; failed tests keep theirs. A full run once left
+# 6 GB of temp folders behind and filled the disk.
+tmp_path_retention_policy = "failed"

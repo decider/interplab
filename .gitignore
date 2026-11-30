@@ -1,0 +1,32 @@
+# Raw outputs and session folders: they go to your private dataset, never to git.
+runs/
+*.npz
+*.safetensors
+results_err_*/
+
+# Secrets and local settings
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Python and tooling
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+*.egg-info/
+build/
+dist/
+.live_run.lock
+
+# Editors and OS
+.DS_Store
+.idea/
+.vscode/
+
+# the ledger's lock file (the rows and LEDGER.md are kept in git)
+ledger/.lock

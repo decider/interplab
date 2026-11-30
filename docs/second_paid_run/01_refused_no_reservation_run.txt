@@ -1,0 +1,1 @@
+refused: the budget ledger is not ready (no ledger at ledger: run `python -m studykit.ledger init --ceiling USD` first). Set the ceiling once: python -m studykit.ledger init --ceiling <USD>, then reserve this run: python -m studykit.ledger reserve --step surprisal_demo --usd 2.58

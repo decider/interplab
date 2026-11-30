@@ -1,0 +1,29 @@
+{
+  "about": "Example study with an op of its own (surprisal_ops.py). A known-answer check: shuffled sentences should be more surprising to a real language model.",
+  "id": "surprisal_demo",
+  "kind": "gpu",
+  "question": "Is a sentence with its words shuffled more surprising to the model than the same sentence as written?",
+  "arms": [
+    {"name": "shuffled", "role": "treatment", "params": {"what": "the words of each sentence in a random order, drawn from seeds.shuffle"}},
+    {"name": "original", "role": "control", "params": {"what": "each sentence as written"}}
+  ],
+  "measures": [
+    {"name": "auc_shuffled_higher", "primary": true, "description": "chance that a shuffled sentence has a higher mean negative log-likelihood per token than a sentence as written (AUC over all pairs)"},
+    {"name": "mean_gap_nats", "description": "mean of (shuffled minus as written) for the same sentence, nats per token (exploratory)"},
+    {"name": "share_pairs_higher", "description": "share of sentences whose shuffled form is the more surprising one (exploratory)"},
+    {"name": "n_texts", "description": "sentences with a result in both arms (plumbing check)"}
+  ],
+  "bar": {"measure": "auc_shuffled_higher", "rule": ">=", "threshold": 0.9},
+  "stop_rule": {"conditions": ["error_share above 0.2 after 4 units cancels the run", "spend reaches cap_usd"]},
+  "cap_usd": 3.5,
+  "hardware": {"gpu_types": {"gpu_1x_rtx6000": 0.69, "gpu_1x_a6000": 1.09, "gpu_1x_a10": 1.29}, "max_gpus": 1, "max_minutes": 120, "work_minutes_estimate": 5},
+  "seeds": {"units": 51142, "shuffle": 2718},
+  "waves": {"rule": "one wave: every sentence of texts_file once as written and once shuffled, in batches; then stop", "texts_file": "texts.txt", "batch": 10, "max_units": 8},
+  "ops": [
+    {"name": "surprisal", "op": "surprisal", "args": {}}
+  ],
+  "health": [
+    {"metric": "error_share", "max": 0.2, "after_units": 4}
+  ],
+  "models": {"run": {"repo": "Qwen/Qwen3-4B", "revision": "1cfa9a7208912126459214e8b04321603b3df60c"}}
+}

@@ -1,0 +1,39 @@
+{
+  "about": "Example study that samples replies and grades them: a free grader and an LLM judge under a spend cap. A known-answer check: an instruction to answer at length should give longer answers. No pilot was run for the reply cap: a paragraph of five sentences is about 100 to 200 tokens, and the cap is three times that.",
+  "id": "length_demo",
+  "kind": "gpu",
+  "question": "Does a one-line instruction about length change how long the model's answers to everyday questions are?",
+  "arms": [
+    {"name": "detailed", "role": "treatment", "params": {"instruction": "Answer in a detailed paragraph of at least five sentences."}},
+    {"name": "brief", "role": "control", "params": {"instruction": "Answer in one short sentence."}}
+  ],
+  "measures": [
+    {"name": "auc_detailed_longer", "primary": true, "evaluator": "reply_tokens", "description": "chance that a reply under the 'detailed' instruction has more tokens than a reply under the 'brief' instruction (AUC over all pairs)"},
+    {"name": "mean_tokens_brief", "description": "mean reply length in tokens, brief arm (exploratory)"},
+    {"name": "mean_tokens_detailed", "description": "mean reply length in tokens, detailed arm (exploratory)"},
+    {"name": "auc_judge_detailed", "evaluator": "detail_judge", "description": "the same AUC on an LLM judge's 1-10 rating of how long and detailed each reply is (exploratory)"},
+    {"name": "cut_at_cap_share", "description": "share of replies that hit max_new_tokens (a design check: above 0.1 the cap is too low)"},
+    {"name": "n_replies", "description": "replies with a result (plumbing check)"}
+  ],
+  "bar": {"measure": "auc_detailed_longer", "rule": ">=", "threshold": 0.9},
+  "stop_rule": {"conditions": ["error_share above 0.2 after 6 units cancels the run", "cut_at_cap_share above 0.1 after 12 units cancels the run", "spend reaches cap_usd"]},
+  "cap_usd": 2.0,
+  "hardware": {"gpu_types": {"gpu_1x_rtx6000": 0.69, "gpu_1x_a6000": 1.09, "gpu_1x_a10": 1.29}, "max_gpus": 1, "max_minutes": 45, "work_minutes_estimate": 10},
+  "generation": {"max_new_tokens": 600, "max_model_len": 4096, "prompt_tokens": 120},
+  "seeds": {"units": 77031, "generation": 4242},
+  "waves": {"rule": "one wave: every question of questions_file under each arm's instruction, 'samples' samples each; then stop", "questions_file": "questions.txt", "samples": 2, "max_units": 48},
+  "ops": [
+    {"name": "answer", "op": "generate", "args": {"max_new_tokens": 600, "temperature": 0.7, "enable_thinking": false}}
+  ],
+  "evaluators": [
+    {"name": "reply_tokens", "kind": "readout", "args": {"path": "samples.0.tokens"}},
+    {"name": "detail_judge", "kind": "llm_judge", "model": "claude-haiku-5-5", "cap_usd": 0.5,
+     "args": {"field": "samples.0.text", "max_tokens": 200,
+              "system": "You grade how long and detailed an answer is. Give 1 for a single short sentence, 5 for two or three sentences, and 10 for a full paragraph of five or more sentences with detail. Judge only length and detail, not correctness."}}
+  ],
+  "health": [
+    {"metric": "error_share", "max": 0.2, "after_units": 6},
+    {"metric": "cut_at_cap_share", "max": 0.1, "after_units": 12}
+  ],
+  "models": {"run": {"repo": "Qwen/Qwen3-4B", "revision": "1cfa9a7208912126459214e8b04321603b3df60c"}}
+}

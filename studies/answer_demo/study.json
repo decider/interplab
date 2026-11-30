@@ -1,0 +1,28 @@
+{
+  "about": "Example study that is not about neurons: a tiny forced-choice known-answer test. For simple questions, does the model give the right word a higher score than a wrong word, and does a hint in the prompt help? No text is generated and nothing is graded by a model. The free quickstart runs it on the tiny test model, which knows nothing, so the bar is not met there; that is the lesson.",
+  "id": "answer_demo",
+  "kind": "gpu",
+  "question": "When a simple question comes with a hint that names the answer, does the model rate the right word above a wrong word more often than when it comes without one?",
+  "arms": [
+    {"name": "hinted", "role": "treatment", "params": {"hint": true}},
+    {"name": "plain", "role": "control", "params": {"hint": false}}
+  ],
+  "measures": [
+    {"name": "hit_rate_hinted", "primary": true, "description": "share of hinted prompts where the right word gets a higher log-probability than the wrong word"},
+    {"name": "hit_rate_plain", "description": "the same share for plain prompts (exploratory)"},
+    {"name": "n_items", "description": "prompts with a result (plumbing check)"}
+  ],
+  "bar": {"measure": "hit_rate_hinted", "rule": ">=", "threshold": 0.9},
+  "stop_rule": {"conditions": ["error_share above 0.2 after 6 units cancels the run", "spend reaches cap_usd"]},
+  "cap_usd": 2.0,
+  "hardware": {"gpu_types": {"gpu_1x_a10": 1.29}, "max_gpus": 1, "max_minutes": 45, "work_minutes_estimate": 5},
+  "seeds": {"units": 5150},
+  "waves": {"rule": "one wave: every question of questions_file once under each arm's prompt; then stop", "questions_file": "questions.txt", "max_units": 24},
+  "ops": [
+    {"name": "choose", "op": "ablate", "args": {"neurons": []}}
+  ],
+  "health": [
+    {"metric": "error_share", "max": 0.2, "after_units": 6}
+  ],
+  "models": {"run": {"repo": "Qwen/Qwen3-4B", "revision": "1cfa9a7208912126459214e8b04321603b3df60c"}}
+}

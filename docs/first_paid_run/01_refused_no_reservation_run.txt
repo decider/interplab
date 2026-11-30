@@ -1,0 +1,1 @@
+refused: the budget ledger holds 0.00 USD for step 'surprisal_demo'; this run's worst case is 2.58 USD. Reserve it first: python -m studykit.ledger reserve --step surprisal_demo --usd 2.58

@@ -1,0 +1,36 @@
+# This workflow is NOT active inside the repository this folder currently lives in: GitHub only reads workflows from
+# the top-level .github/ folder of a repository. It starts working when the kit becomes its own repository, with this
+# file at .github/workflows/tests.yml at the root. It spends no money and needs no secret.
+name: tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  pytest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - name: Install (the README's lines)
+        run: |
+          uv venv --python 3.12
+          . .venv/bin/activate
+          uv pip install numpy==2.2.6
+          uv pip install torch==2.8.0 transformers==5.22.1 accelerate==1.10.1 --torch-backend cpu
+          uv pip install pytest==8.4.2 pytest-xdist==3.8.0 scikit-learn==1.7.2 scipy==1.16.3 huggingface_hub==2.4.0
+      - name: Fetch the tiny test model (a few MB, no account)
+        run: |
+          . .venv/bin/activate
+          STUDYGATE_TEST=1 python -m studygate.doctor --fetch-tiny
+      - name: Run the tests
+        run: |
+          . .venv/bin/activate
+          export STUDYGATE_TEST=1
+          python -m pytest -q -n 4 tests

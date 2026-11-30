@@ -1,0 +1,773 @@
+{
+ "about": "Outputs recorded once before the callers shared one implementation: costs from usage, the flat-rate bill, the cache-priced client and the retry schedule of the direct caller (mock clients only).",
+ "cache_priced": [
+  {
+   "cache_read": 0,
+   "cache_write": 0,
+   "input_tokens": 100,
+   "usage_log": [
+    {
+     "cache_read": 0,
+     "cache_write": 0,
+     "input": 100,
+     "output": 20
+    }
+   ]
+  },
+  {
+   "cache_read": 900,
+   "cache_write": 0,
+   "input_tokens": 190,
+   "usage_log": [
+    {
+     "cache_read": 900,
+     "cache_write": 0,
+     "input": 100,
+     "output": 20
+    }
+   ]
+  },
+  {
+   "cache_read": 0,
+   "cache_write": 700,
+   "input_tokens": 975,
+   "usage_log": [
+    {
+     "cache_read": 0,
+     "cache_write": 700,
+     "input": 100,
+     "output": 20
+    }
+   ]
+  },
+  {
+   "cache_read": 123,
+   "cache_write": 457,
+   "input_tokens": 684,
+   "usage_log": [
+    {
+     "cache_read": 123,
+     "cache_write": 457,
+     "input": 100,
+     "output": 20
+    }
+   ]
+  }
+ ],
+ "cost": [
+  [
+   "claude-haiku-5-5",
+   0,
+   0,
+   0.0
+  ],
+  [
+   "claude-haiku-5-5",
+   1,
+   1,
+   6e-07
+  ],
+  [
+   "claude-haiku-5-5",
+   1234,
+   567,
+   0.00040689999999999997
+  ],
+  [
+   "claude-haiku-5-5",
+   99999,
+   10,
+   0.0100049
+  ],
+  [
+   "claude-haiku-5-5",
+   100000,
+   10,
+   0.010005
+  ],
+  [
+   "claude-haiku-5-5",
+   100001,
+   10,
+   0.0500255
+  ],
+  [
+   "claude-haiku-5-5",
+   250000,
+   4000,
+   0.135
+  ],
+  [
+   "claude-sonnet-5-5",
+   0,
+   0,
+   0.0
+  ],
+  [
+   "claude-sonnet-5-5",
+   1,
+   1,
+   1.2e-05
+  ],
+  [
+   "claude-sonnet-5-5",
+   1234,
+   567,
+   0.008138
+  ],
+  [
+   "claude-sonnet-5-5",
+   99999,
+   10,
+   0.200098
+  ],
+  [
+   "claude-sonnet-5-5",
+   100000,
+   10,
+   0.2001
+  ],
+  [
+   "claude-sonnet-5-5",
+   100001,
+   10,
+   0.200102
+  ],
+  [
+   "claude-sonnet-5-5",
+   250000,
+   4000,
+   0.54
+  ]
+ ],
+ "cost_with_cache": [
+  [
+   "claude-haiku-5-5",
+   0,
+   0,
+   0,
+   0,
+   0.0
+  ],
+  [
+   "claude-haiku-5-5",
+   0,
+   0,
+   3000,
+   0,
+   3e-05
+  ],
+  [
+   "claude-haiku-5-5",
+   0,
+   0,
+   0,
+   2048,
+   0.000256
+  ],
+  [
+   "claude-haiku-5-5",
+   0,
+   0,
+   97000,
+   1000,
+   0.001095
+  ],
+  [
+   "claude-haiku-5-5",
+   1,
+   1,
+   0,
+   0,
+   6e-07
+  ],
+  [
+   "claude-haiku-5-5",
+   1,
+   1,
+   3000,
+   0,
+   3.06e-05
+  ],
+  [
+   "claude-haiku-5-5",
+   1,
+   1,
+   0,
+   2048,
+   0.0002566
+  ],
+  [
+   "claude-haiku-5-5",
+   1,
+   1,
+   97000,
+   1000,
+   0.0010956
+  ],
+  [
+   "claude-haiku-5-5",
+   1234,
+   567,
+   0,
+   0,
+   0.00040689999999999997
+  ],
+  [
+   "claude-haiku-5-5",
+   1234,
+   567,
+   3000,
+   0,
+   0.0004369
+  ],
+  [
+   "claude-haiku-5-5",
+   1234,
+   567,
+   0,
+   2048,
+   0.0006629
+  ],
+  [
+   "claude-haiku-5-5",
+   1234,
+   567,
+   97000,
+   1000,
+   0.0015019
+  ],
+  [
+   "claude-haiku-5-5",
+   99999,
+   10,
+   0,
+   0,
+   0.0100049
+  ],
+  [
+   "claude-haiku-5-5",
+   99999,
+   10,
+   3000,
+   0,
+   0.0501745
+  ],
+  [
+   "claude-haiku-5-5",
+   99999,
+   10,
+   0,
+   2048,
+   0.0513045
+  ],
+  [
+   "claude-haiku-5-5",
+   99999,
+   10,
+   97000,
+   1000,
+   0.0554995
+  ],
+  [
+   "claude-haiku-5-5",
+   100000,
+   10,
+   0,
+   0,
+   0.010005
+  ],
+  [
+   "claude-haiku-5-5",
+   100000,
+   10,
+   3000,
+   0,
+   0.050175
+  ],
+  [
+   "claude-haiku-5-5",
+   100000,
+   10,
+   0,
+   2048,
+   0.051305
+  ],
+  [
+   "claude-haiku-5-5",
+   100000,
+   10,
+   97000,
+   1000,
+   0.0555
+  ],
+  [
+   "claude-haiku-5-5",
+   100001,
+   10,
+   0,
+   0,
+   0.0500255
+  ],
+  [
+   "claude-haiku-5-5",
+   100001,
+   10,
+   3000,
+   0,
+   0.0501755
+  ],
+  [
+   "claude-haiku-5-5",
+   100001,
+   10,
+   0,
+   2048,
+   0.0513055
+  ],
+  [
+   "claude-haiku-5-5",
+   100001,
+   10,
+   97000,
+   1000,
+   0.0555005
+  ],
+  [
+   "claude-haiku-5-5",
+   250000,
+   4000,
+   0,
+   0,
+   0.135
+  ],
+  [
+   "claude-haiku-5-5",
+   250000,
+   4000,
+   3000,
+   0,
+   0.13515
+  ],
+  [
+   "claude-haiku-5-5",
+   250000,
+   4000,
+   0,
+   2048,
+   0.13628
+  ],
+  [
+   "claude-haiku-5-5",
+   250000,
+   4000,
+   97000,
+   1000,
+   0.140475
+  ],
+  [
+   "claude-sonnet-5-5",
+   0,
+   0,
+   0,
+   0,
+   0.0
+  ],
+  [
+   "claude-sonnet-5-5",
+   0,
+   0,
+   3000,
+   0,
+   0.0006
+  ],
+  [
+   "claude-sonnet-5-5",
+   0,
+   0,
+   0,
+   2048,
+   0.00512
+  ],
+  [
+   "claude-sonnet-5-5",
+   0,
+   0,
+   97000,
+   1000,
+   0.0219
+  ],
+  [
+   "claude-sonnet-5-5",
+   1,
+   1,
+   0,
+   0,
+   1.2e-05
+  ],
+  [
+   "claude-sonnet-5-5",
+   1,
+   1,
+   3000,
+   0,
+   0.000612
+  ],
+  [
+   "claude-sonnet-5-5",
+   1,
+   1,
+   0,
+   2048,
+   0.005132
+  ],
+  [
+   "claude-sonnet-5-5",
+   1,
+   1,
+   97000,
+   1000,
+   0.021912
+  ],
+  [
+   "claude-sonnet-5-5",
+   1234,
+   567,
+   0,
+   0,
+   0.008138
+  ],
+  [
+   "claude-sonnet-5-5",
+   1234,
+   567,
+   3000,
+   0,
+   0.008738
+  ],
+  [
+   "claude-sonnet-5-5",
+   1234,
+   567,
+   0,
+   2048,
+   0.013258
+  ],
+  [
+   "claude-sonnet-5-5",
+   1234,
+   567,
+   97000,
+   1000,
+   0.030038
+  ],
+  [
+   "claude-sonnet-5-5",
+   99999,
+   10,
+   0,
+   0,
+   0.200098
+  ],
+  [
+   "claude-sonnet-5-5",
+   99999,
+   10,
+   3000,
+   0,
+   0.200698
+  ],
+  [
+   "claude-sonnet-5-5",
+   99999,
+   10,
+   0,
+   2048,
+   0.205218
+  ],
+  [
+   "claude-sonnet-5-5",
+   99999,
+   10,
+   97000,
+   1000,
+   0.221998
+  ],
+  [
+   "claude-sonnet-5-5",
+   100000,
+   10,
+   0,
+   0,
+   0.2001
+  ],
+  [
+   "claude-sonnet-5-5",
+   100000,
+   10,
+   3000,
+   0,
+   0.2007
+  ],
+  [
+   "claude-sonnet-5-5",
+   100000,
+   10,
+   0,
+   2048,
+   0.20522
+  ],
+  [
+   "claude-sonnet-5-5",
+   100000,
+   10,
+   97000,
+   1000,
+   0.222
+  ],
+  [
+   "claude-sonnet-5-5",
+   100001,
+   10,
+   0,
+   0,
+   0.200102
+  ],
+  [
+   "claude-sonnet-5-5",
+   100001,
+   10,
+   3000,
+   0,
+   0.200702
+  ],
+  [
+   "claude-sonnet-5-5",
+   100001,
+   10,
+   0,
+   2048,
+   0.205222
+  ],
+  [
+   "claude-sonnet-5-5",
+   100001,
+   10,
+   97000,
+   1000,
+   0.222002
+  ],
+  [
+   "claude-sonnet-5-5",
+   250000,
+   4000,
+   0,
+   0,
+   0.54
+  ],
+  [
+   "claude-sonnet-5-5",
+   250000,
+   4000,
+   3000,
+   0,
+   0.5406
+  ],
+  [
+   "claude-sonnet-5-5",
+   250000,
+   4000,
+   0,
+   2048,
+   0.54512
+  ],
+  [
+   "claude-sonnet-5-5",
+   250000,
+   4000,
+   97000,
+   1000,
+   0.5619
+  ]
+ ],
+ "flat_cost": [
+  [
+   "claude-haiku-5-5",
+   0,
+   0,
+   0.0
+  ],
+  [
+   "claude-haiku-5-5",
+   1,
+   1,
+   6e-07
+  ],
+  [
+   "claude-haiku-5-5",
+   1234,
+   567,
+   0.00040689999999999997
+  ],
+  [
+   "claude-haiku-5-5",
+   99999,
+   10,
+   0.0100049
+  ],
+  [
+   "claude-haiku-5-5",
+   100000,
+   10,
+   0.010005
+  ],
+  [
+   "claude-haiku-5-5",
+   100001,
+   10,
+   0.010005100000000001
+  ],
+  [
+   "claude-haiku-5-5",
+   250000,
+   4000,
+   0.027
+  ],
+  [
+   "claude-sonnet-5-5",
+   0,
+   0,
+   0.0
+  ],
+  [
+   "claude-sonnet-5-5",
+   1,
+   1,
+   1.2e-05
+  ],
+  [
+   "claude-sonnet-5-5",
+   1234,
+   567,
+   0.008138
+  ],
+  [
+   "claude-sonnet-5-5",
+   99999,
+   10,
+   0.200098
+  ],
+  [
+   "claude-sonnet-5-5",
+   100000,
+   10,
+   0.2001
+  ],
+  [
+   "claude-sonnet-5-5",
+   100001,
+   10,
+   0.200102
+  ],
+  [
+   "claude-sonnet-5-5",
+   250000,
+   4000,
+   0.54
+  ],
+  [
+   "claude-haiku-5-5",
+   1000,
+   100,
+   0.00015
+  ],
+  [
+   "claude-haiku-5-5",
+   2000,
+   50,
+   0.000225
+  ],
+  [
+   "claude-sonnet-5-5",
+   300,
+   30,
+   0.0009
+  ]
+ ],
+ "prices": {
+  "claude-haiku-5-5": [
+   0.1,
+   0.5
+  ],
+  "claude-sonnet-5-5": [
+   2.0,
+   10.0
+  ]
+ },
+ "retries": [
+  {
+   "fail": 2,
+   "n": 3,
+   "result": {
+    "data": {
+     "ok": 1
+    }
+   },
+   "status": 429,
+   "waits": [
+    2,
+    4
+   ]
+  },
+  {
+   "fail": 2,
+   "n": 3,
+   "result": {
+    "data": {
+     "ok": 1
+    }
+   },
+   "status": 529,
+   "waits": [
+    2,
+    4
+   ]
+  },
+  {
+   "fail": 5,
+   "n": 4,
+   "result": {
+    "error": "RuntimeError",
+    "message": "API call failed after 4 tries: MockAPIError('overloaded')"
+   },
+   "status": 503,
+   "waits": [
+    2,
+    4,
+    8,
+    16
+   ]
+  },
+  {
+   "fail": 1,
+   "n": 1,
+   "result": {
+    "error": "MockAPIError",
+    "message": "overloaded"
+   },
+   "status": 400,
+   "waits": []
+  },
+  {
+   "fail": 0,
+   "n": 1,
+   "result": {
+    "data": {
+     "ok": 1
+    }
+   },
+   "status": null,
+   "waits": []
+  }
+ ]
+}

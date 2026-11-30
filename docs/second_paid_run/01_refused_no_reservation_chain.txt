@@ -1,0 +1,11 @@
+chain: studies/surprisal_demo/study.json cannot start:
+  the budget ledger is not ready (no ledger at ledger: run `python -m studykit.ledger init --ceiling USD` first). Set the ceiling once: python -m studykit.ledger init --ceiling <USD>, then reserve this run: python -m studykit.ledger reserve --step surprisal_demo --usd 2.58
+chain: studies/length_demo/study.json cannot start:
+  the budget ledger is not ready (no ledger at ledger: run `python -m studykit.ledger init --ceiling USD` first). Set the ceiling once: python -m studykit.ledger init --ceiling <USD>, then reserve this run: python -m studykit.ledger reserve --step length_demo --usd 1.47
+chain: studies/exp_demo/study.json cannot start:
+  the budget ledger is not ready (no ledger at ledger: run `python -m studykit.ledger init --ceiling USD` first). Set the ceiling once: python -m studykit.ledger init --ceiling <USD>, then reserve this run: python -m studykit.ledger reserve --step exp_demo --usd 1.29
+chain: refused before anything ran; fix the problems above and start the chain again
+
+chain summary
+  refused before anything ran
+chain record: runs/exp/chains/chain_20261128T170933Z.json

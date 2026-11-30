@@ -1,0 +1,13 @@
+# One item per line: question | right word | wrong word. A simple fact with a one-word answer.
+What color is the sky on a clear day? | blue | green
+What do cows drink? | water | sand
+How many days are in a week? | seven | twelve
+What is the opposite of hot? | cold | warm
+What do bees make? | honey | milk
+What color are ripe bananas? | yellow | purple
+What is frozen water called? | ice | steam
+Which planet do we live on? | earth | mars
+What do you call a baby dog? | puppy | kitten
+What season comes after winter? | spring | autumn
+What do we turn on to see in the dark? | light | sound
+Which animal says meow? | cat | cow

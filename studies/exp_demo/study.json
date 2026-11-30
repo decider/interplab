@@ -1,0 +1,32 @@
+{
+  "about": "The smallest complete study: two waves, one operation, one analysis with a held-out check. Copy it to start a new study. The free quickstart runs it on the tiny test model.",
+  "id": "exp_demo",
+  "kind": "gpu",
+  "question": "Do some layer-1 neurons fire differently on lists of numbers than on plain sentences, on texts they were not chosen on?",
+  "arms": [
+    {"name": "numbers", "role": "treatment", "params": {"texts": ["1, 2, 3, 4, 5, 6", "10 20 30 40 50", "7 8 9 10 11 12", "3 6 9 12 15", "100, 200, 300", "2 4 8 16 32 64", "5 10 15 20 25", "11, 22, 33, 44", "9 8 7 6 5 4", "21 34 55 89", "1000 2000 3000", "6, 12, 18, 24"]}},
+    {"name": "words", "role": "control", "params": {"texts": ["The cat sat on the mat.", "We walked to the river.", "She reads a book.", "Birds sing in the morning.", "He opened the old door.", "They ate soup for lunch.", "The road was quiet today.", "Rain fell on the roof.", "A dog slept by the fire.", "Children played in the yard.", "The baker closed his shop.", "Wind moved the tall grass."]}}
+  ],
+  "measures": [
+    {"name": "heldout_auc", "primary": true, "description": "AUC, numbers vs words, on the held-out texts, of the one neuron that separates the fit texts most (largest mean difference in standard deviations), in the direction it was picked"},
+    {"name": "fit_auc_gap", "description": "that neuron's |AUC - 0.5| on the fit texts it was picked on (exploratory; with a few texts and many neurons this is near 0.5 by chance, so it is never evidence)"},
+    {"name": "shuffle_p", "description": "share of label shuffles whose whole procedure (pick on fit, score on held-out) scores at least as high (exploratory)"},
+    {"name": "n_neurons", "evaluator": "width", "description": "neurons per capture (plumbing check)"}
+  ],
+  "bar": {"measure": "heldout_auc", "rule": ">=", "threshold": 0.9},
+  "stop_rule": {"conditions": ["error_share above 0.5 after 2 units cancels the run", "spend reaches cap_usd"]},
+  "cap_usd": 2.0,
+  "hardware": {"gpu_types": {"gpu_1x_a10": 1.29}, "max_gpus": 1, "max_minutes": 60, "work_minutes_estimate": 5},
+  "seeds": {"units": 89131101, "shuffle": 7},
+  "waves": {"rule": "wave 0: one record unit for each fit text (even positions in an arm's list); wave 1: one for each held-out text (odd positions); then stop"},
+  "ops": [
+    {"name": "capture", "op": "record", "args": {"layers": [1], "reduce": "max"}}
+  ],
+  "evaluators": [
+    {"name": "width", "kind": "readout", "args": {"path": "shapes.L1.1"}}
+  ],
+  "health": [
+    {"metric": "error_share", "max": 0.5, "after_units": 2}
+  ],
+  "models": {"run": {"repo": "Qwen/Qwen3-4B", "revision": "1cfa9a7208912126459214e8b04321603b3df60c"}}
+}

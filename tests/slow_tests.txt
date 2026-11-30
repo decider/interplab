@@ -1,0 +1,8 @@
+# Tests that take 8 seconds or more. `pytest -m "not slow"` skips them.
+# One node id a line, as pytest prints it from the kit root, without parameters.
+# To refresh: python -m pytest tests --durations=40, then list every test at or above 8 s.
+tests/test_chain.py::test_the_command_runs_a_chain_on_this_machine
+tests/test_shared_host.py::test_smoke_shared_host_seven_studies_on_one_host
+tests/test_gpu_board.py::test_smoke_two_sessions_race_for_the_sixth_slot_and_hand_over_a_host
+tests/test_ops_plugins.py::test_surprisal_demo_smoke_passes_including_pool_local
+tests/test_gpu_pool.py::test_lowering_max_gpus_retires_the_newest_workers_after_their_batch
