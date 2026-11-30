@@ -1,4 +1,4 @@
-"""Test-run guards (studygate/common/pytest_guards.py, wired in tests/conftest.py). Every folder here lives under the test's
+"""Test-run guards (interplab/common/pytest_guards.py, wired in tests/conftest.py). Every folder here lives under the test's
 own tmp_path; the one test that gives pytest a --basetemp (which pytest deletes) gives it a fake checkout made here."""
 import os
 import subprocess
@@ -9,7 +9,7 @@ from pathlib import Path
 import pytest
 
 import conftest
-from studygate.common import pytest_guards as PG
+from interplab.common import pytest_guards as PG
 
 REPO = Path(__file__).resolve().parents[1]
 
@@ -30,17 +30,17 @@ def test_torch_skips_reads_tuple_list_and_text_reasons():
 
 def test_torch_problem_only_when_missing_many_and_not_allowed():
     assert PG.torch_problem(25, missing=True, env={}) is not None
-    assert "STUDYGATE_ALLOW_NO_TORCH=1" in PG.torch_problem(25, missing=True, env={})
+    assert "INTERPLAB_ALLOW_NO_TORCH=1" in PG.torch_problem(25, missing=True, env={})
     assert PG.torch_problem(19, missing=True, env={}) is None
     assert PG.torch_problem(400, missing=False, env={}) is None
-    assert PG.torch_problem(400, missing=True, env={"STUDYGATE_ALLOW_NO_TORCH": "1"}) is None
+    assert PG.torch_problem(400, missing=True, env={"INTERPLAB_ALLOW_NO_TORCH": "1"}) is None
 
 
 def test_start_problem_only_for_a_whole_suite_run():
     assert PG.start_problem(True, True, env={}) is not None
     assert PG.start_problem(False, True, env={}) is None
     assert PG.start_problem(True, False, env={}) is None
-    assert PG.start_problem(True, True, env={"STUDYGATE_ALLOW_NO_TORCH": "1"}) is None
+    assert PG.start_problem(True, True, env={"INTERPLAB_ALLOW_NO_TORCH": "1"}) is None
 
 
 def cfg(args, source, root, here):

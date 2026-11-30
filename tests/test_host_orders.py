@@ -5,10 +5,10 @@ import os
 
 import pytest
 
-from studygate.host import nm_config, nm_orders
+from interplab.host import nm_config, nm_orders
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-CONFIG = os.path.join(ROOT, "studygate", "config", "host_config.json")
+CONFIG = os.path.join(ROOT, "interplab", "config", "host_config.json")
 KINDS = ["echo", "generate", "agent_episode", "api_agent_episode", "record", "ablate", "steer", "score_text",
          "pool_toy", "my_op", "op2", "x"]
 
@@ -51,7 +51,7 @@ def test_result_names_parse_and_match_fetch_patterns():
     for n in ("orders_0001.jsonl", "stop_0001.txt", "deadline_0002.json", "up_ckpt.p00", "up_ckpt.json",
               "nm_echo_0001-1.json.tmp.123", ".nm_progress_0001.jsonl", "status.json", "ckpt_3_000.npz"):
         assert not nm_orders.is_fetched(n, pats), n
-    host = sorted(f for f in os.listdir(os.path.join(ROOT, "studygate", "host")) if f.startswith("nm_"))
+    host = sorted(f for f in os.listdir(os.path.join(ROOT, "interplab", "host")) if f.startswith("nm_"))
     assert host and not any(nm_orders.is_fetched(f, pats) for f in host)   # the host's own code is never fetched
     with pytest.raises(ValueError):   # a result outside RESULT_EXTS could not be written (nor fetched)
         nm_orders.result_name("echo", "0001-1", None, "txt")

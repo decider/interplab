@@ -1,5 +1,5 @@
 {
- "about": "The user's project settings (studygate/common/settings.py). An environment variable of the same meaning wins over this file.",
+ "about": "The user's project settings (interplab/common/settings.py). An environment variable of the same meaning wins over this file.",
  "max_gpu_instances": 2,
  "hf_dataset": ""
 }

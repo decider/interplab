@@ -1,4 +1,4 @@
-"""``studygate/core/runner.py``, the last command of every job on a GPU host: ``python runner.py finish``.
+"""``interplab/core/runner.py``, the last command of every job on a GPU host: ``python runner.py finish``.
 
 It runs flat in a job folder, as on a host: these tests copy it to a temp folder and run it there."""
 import json
@@ -8,7 +8,7 @@ import sys
 
 import pytest
 
-from studygate.core import job_util
+from interplab.core import job_util
 
 
 @pytest.fixture
@@ -83,7 +83,7 @@ def test_any_other_command_exits_2_and_changes_nothing(job, args):
 
 
 def test_the_runner_reads_no_key_and_imports_only_the_standard_library():
-    src = open(os.path.join(job_util.ROOT, "studygate", "core", "runner.py")).read()
+    src = open(os.path.join(job_util.ROOT, "interplab", "core", "runner.py")).read()
     code = [ln for ln in src.splitlines() if ln.startswith(("import ", "from "))]
     assert code == ["import json", "import os", "import re", "import sys", "import time"]
     assert "environ" not in src and "getenv" not in src

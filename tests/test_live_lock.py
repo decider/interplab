@@ -7,7 +7,7 @@ import textwrap
 
 import pytest
 
-from studygate.common import live_lock
+from interplab.common import live_lock
 
 
 def _dead_pid():
@@ -74,7 +74,7 @@ def test_pytest_itself_refuses_in_a_locked_checkout(tmp_path):
         (tmp_path / "test_x.py").write_text("def test_x():\n    pass\n")
         (tmp_path / "conftest.py").write_text(textwrap.dedent(f"""
             import pytest
-            from studygate.common import live_lock
+            from interplab.common import live_lock
             def pytest_sessionstart(session):
                 problem = live_lock.refuse_if_live(root={str(tmp_path)!r}, environ={{}})
                 if problem:

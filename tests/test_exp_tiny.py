@@ -1,4 +1,4 @@
-"""studygate/exp on the tiny model through the local backend: every GPU op, and the example study end to end (smoke,
+"""interplab/exp on the tiny model through the local backend: every GPU op, and the example study end to end (smoke,
 run in two waves, analyze, report, the offline loader). CPU only; skipped where torch is missing."""
 import os
 
@@ -7,9 +7,9 @@ import pytest
 torch = pytest.importorskip("torch")
 pytest.importorskip("transformers")
 
-from studygate.exp.compute import LocalCompute  # noqa: E402
-from studygate.exp.experiment import load_experiment  # noqa: E402
-from studygate.exp.records import RawStore, Study  # noqa: E402
+from interplab.exp.compute import LocalCompute  # noqa: E402
+from interplab.exp.experiment import load_experiment  # noqa: E402
+from interplab.exp.records import RawStore, Study  # noqa: E402
 from tests.study_copy import copy_study
 
 DEMO = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "studies", "exp_demo")

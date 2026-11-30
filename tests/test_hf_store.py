@@ -1,4 +1,4 @@
-"""The results dataset helper (studygate/infra/hf_store.py): the dataset setting, the private-only rule and the dataset
+"""The results dataset helper (interplab/infra/hf_store.py): the dataset setting, the private-only rule and the dataset
 card. No network: ``hf_store.api`` is replaced by a fake client."""
 import json
 import types
@@ -7,14 +7,14 @@ import pytest
 
 pytest.importorskip("huggingface_hub")   # the module builds commit operations with it
 
-from studygate.infra import hf_store  # noqa: E402
+from interplab.infra import hf_store  # noqa: E402
 
 
 @pytest.fixture
 def no_settings(tmp_path, monkeypatch):
     """No dataset anywhere: no environment variable and a settings file that does not exist."""
-    monkeypatch.delenv("STUDYGATE_HF_DATASET", raising=False)
-    monkeypatch.setenv("STUDYGATE_SETTINGS", str(tmp_path / "none.json"))
+    monkeypatch.delenv("INTERPLAB_HF_DATASET", raising=False)
+    monkeypatch.setenv("INTERPLAB_SETTINGS", str(tmp_path / "none.json"))
 
 
 class FakeApi:
@@ -48,28 +48,28 @@ def test_repo_id_refuses_with_a_clear_message_when_no_dataset_is_set(no_settings
         hf_store.repo_id()
     msg = str(e.value)
     assert "no results dataset is set" in msg and "hf_dataset" in msg and "settings.json" in msg
-    assert "STUDYGATE_HF_DATASET" in msg and "hf_store create" in msg
+    assert "INTERPLAB_HF_DATASET" in msg and "hf_store create" in msg
 
 
 @pytest.mark.parametrize("bad", ["justaname", "  ", "", "/", "someone/", "/results", "a/b/c"])
 def test_repo_id_refuses_a_value_that_is_not_user_slash_name(no_settings, monkeypatch, bad):
-    monkeypatch.setenv("STUDYGATE_HF_DATASET", bad)
+    monkeypatch.setenv("INTERPLAB_HF_DATASET", bad)
     with pytest.raises(SystemExit, match="no results dataset is set"):
         hf_store.repo_id()
 
 
 def test_repo_id_returns_the_environment_setting(no_settings, monkeypatch):
-    monkeypatch.setenv("STUDYGATE_HF_DATASET", " someone/results ")
+    monkeypatch.setenv("INTERPLAB_HF_DATASET", " someone/results ")
     assert hf_store.repo_id() == "someone/results"
 
 
 def test_repo_id_returns_the_setting_from_settings_json(tmp_path, monkeypatch):
-    monkeypatch.delenv("STUDYGATE_HF_DATASET", raising=False)
+    monkeypatch.delenv("INTERPLAB_HF_DATASET", raising=False)
     p = tmp_path / "settings.json"
     p.write_text(json.dumps({"hf_dataset": "someone/from-file"}))
-    monkeypatch.setenv("STUDYGATE_SETTINGS", str(p))
+    monkeypatch.setenv("INTERPLAB_SETTINGS", str(p))
     assert hf_store.repo_id() == "someone/from-file"
-    monkeypatch.setenv("STUDYGATE_HF_DATASET", "someone/from-env")           # the environment wins over the file
+    monkeypatch.setenv("INTERPLAB_HF_DATASET", "someone/from-env")           # the environment wins over the file
     assert hf_store.repo_id() == "someone/from-env"
 
 
@@ -80,7 +80,7 @@ def test_the_module_holds_no_dataset_name():
 
 # ------------------------------------------------------------------------------------------------ create
 def test_create_makes_a_private_dataset(no_settings, monkeypatch, capsys):
-    monkeypatch.setenv("STUDYGATE_HF_DATASET", "someone/results")
+    monkeypatch.setenv("INTERPLAB_HF_DATASET", "someone/results")
     fake = FakeApi(private=True)
     monkeypatch.setattr(hf_store, "api", lambda: fake)
     hf_store.create()
@@ -89,7 +89,7 @@ def test_create_makes_a_private_dataset(no_settings, monkeypatch, capsys):
 
 
 def test_create_refuses_to_go_on_when_the_existing_dataset_is_public(no_settings, monkeypatch):
-    monkeypatch.setenv("STUDYGATE_HF_DATASET", "someone/results")
+    monkeypatch.setenv("INTERPLAB_HF_DATASET", "someone/results")
     fake = FakeApi(private=False)
     monkeypatch.setattr(hf_store, "api", lambda: fake)
     with pytest.raises(SystemExit) as e:
@@ -115,7 +115,7 @@ def make_dir(tmp_path):
 
 
 def test_upload_dir_adds_the_dataset_card_only_when_the_dataset_has_no_readme(no_settings, monkeypatch, tmp_path, capsys):
-    monkeypatch.setenv("STUDYGATE_HF_DATASET", "someone/results")
+    monkeypatch.setenv("INTERPLAB_HF_DATASET", "someone/results")
     d = make_dir(tmp_path)
     fake = FakeApi(tree=[entry("studies/other/results/x.json")])        # files, but no README.md at the top
     monkeypatch.setattr(hf_store, "api", lambda: fake)
@@ -129,7 +129,7 @@ def test_upload_dir_adds_the_dataset_card_only_when_the_dataset_has_no_readme(no
 
 
 def test_upload_dir_leaves_an_existing_readme_alone(no_settings, monkeypatch, tmp_path):
-    monkeypatch.setenv("STUDYGATE_HF_DATASET", "someone/results")
+    monkeypatch.setenv("INTERPLAB_HF_DATASET", "someone/results")
     d = make_dir(tmp_path)
     fake = FakeApi(tree=[entry("README.md", 300)])
     monkeypatch.setattr(hf_store, "api", lambda: fake)
@@ -147,7 +147,7 @@ def test_the_card_names_no_project_and_no_account():
 
 
 def test_list_paths_gives_sizes_of_files_only(no_settings, monkeypatch):
-    monkeypatch.setenv("STUDYGATE_HF_DATASET", "someone/results")
+    monkeypatch.setenv("INTERPLAB_HF_DATASET", "someone/results")
     folder = types.SimpleNamespace(path="studies/demo/results")          # a folder entry has no size
     fake = FakeApi(tree=[folder, entry("studies/demo/results/u1.json", 7), entry("studies/demo/results/u2.npz", 9)])
     monkeypatch.setattr(hf_store, "api", lambda: fake)
@@ -163,7 +163,7 @@ def fresh_check(monkeypatch):
 @pytest.mark.parametrize("upload", ["upload_files", "upload_pairs", "upload_dir"])
 def test_no_upload_goes_to_a_public_dataset(no_settings, fresh_check, monkeypatch, tmp_path, upload):
     """`create` makes the dataset private, but a dataset can be made public by hand later: every upload asks first."""
-    monkeypatch.setenv("STUDYGATE_HF_DATASET", "someone/results")
+    monkeypatch.setenv("INTERPLAB_HF_DATASET", "someone/results")
     fake = FakeApi(private=False, tree=[entry("README.md")])
     monkeypatch.setattr(hf_store, "api", lambda: fake)
     (tmp_path / "out").mkdir()
@@ -177,7 +177,7 @@ def test_no_upload_goes_to_a_public_dataset(no_settings, fresh_check, monkeypatc
 
 
 def test_a_private_dataset_is_asked_about_once_and_then_uploads_go_through(no_settings, fresh_check, monkeypatch, tmp_path):
-    monkeypatch.setenv("STUDYGATE_HF_DATASET", "someone/results")
+    monkeypatch.setenv("INTERPLAB_HF_DATASET", "someone/results")
     fake = FakeApi(private=True)
     asked = []
     real = fake.repo_info

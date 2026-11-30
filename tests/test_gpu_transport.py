@@ -1,4 +1,4 @@
-"""The shared GPU transport (studygate/infra/gpu_transport.py) on emulated hosts: no GPU, no network, no money.
+"""The shared GPU transport (interplab/infra/gpu_transport.py) on emulated hosts: no GPU, no network, no money.
 
 The host is ``smoke.fake_lambda.FakeOrdersBackend``: a model-free host in a thread behind the Lambda session's shape (a
 Jupyter that fails its first calls, early/ and out/ dirs). Covered: launch, re-attach after a restart, a killed host and
@@ -11,8 +11,8 @@ import re
 
 import pytest
 
-from studygate.infra import gpu_transport as GT
-from studygate.smoke import fake_lambda as FL
+from interplab.infra import gpu_transport as GT
+from interplab.smoke import fake_lambda as FL
 
 
 class Cfg(dict):
@@ -125,13 +125,13 @@ def _order_session_flow(cls, root):
 
 
 def test_order_session_action_sequence_is_pinned(tmp_path):
-    from studygate.infra import gpu_pool as GP
+    from interplab.infra import gpu_pool as GP
     ev, *_ = _order_session_flow(GP.OrderSession, str(tmp_path))
     assert norm(ev)[0] == ORDER_SESSION_PINNED
 
 
 def test_order_session_restart_and_lost_host_send_nothing_twice(tmp_path):
-    from studygate.infra import gpu_pool as GP
+    from interplab.infra import gpu_pool as GP
     ev, st, docs, info = _order_session_flow(GP.OrderSession, str(tmp_path))
     assert [d["args"] for d in docs] == [{"a": 1}, {"a": 2}, {"a": 1}, {"a": 3}]
     kinds = [e[0] for e in ev]
@@ -336,7 +336,7 @@ def test_wait_indexes_rides_out_a_connection_reset(capsys):
 
 
 def test_emulated_backend_kinds(tmp_path):
-    from studygate.infra import backends
+    from interplab.infra import backends
     assert isinstance(GT.emulated_backend(cfg(**{"host.hourly_usd": 1.0}), [], str(tmp_path)), backends.LocalBackend)
     assert isinstance(GT.emulated_backend(cfg(**{"host.hourly_usd": 1.0}), [], str(tmp_path), "fake-lambda"),
                       FL.FakeLambdaBackend)
@@ -345,8 +345,8 @@ def test_emulated_backend_kinds(tmp_path):
 
 
 def test_make_backend_builds_each_kind_without_launching(tmp_path):
-    from studygate.infra import backends
-    from studygate.infra.backends import LambdaWaitBackend
+    from interplab.infra import backends
+    from interplab.infra.backends import LambdaWaitBackend
     c = cfg(**{"host.hourly_usd": 1.0})
     files = GT.host_files()
     assert files and all(f.endswith(".py") for f in files)

@@ -7,7 +7,7 @@ reads the text of the command the agent is about to run and blocks it when the c
 these holds:
 
 - the command passes `--no-ledger`, or sets, or may set, the ledger, settings or instance-limit variable earlier on
-  the same line (`STUDYGATE_LEDGER`, `STUDYGATE_SETTINGS`, `STUDYGATE_MAX_INSTANCES`, named in any form, or through
+  the same line (`INTERPLAB_LEDGER`, `INTERPLAB_SETTINGS`, `INTERPLAB_MAX_INSTANCES`, named in any form, or through
   `source`, `.`, `set -a`, `BASH_ENV=`, `ENV=`, `--rcfile`, `env $(...)` or a variable name it cannot read); this also
   holds for a run with `--shared-host` on any backend, since a shared host may be a rented GPU;
 - a study it names has no reservation in the ledger as large as its worst case;
@@ -21,7 +21,7 @@ these holds:
 
 It also reads a command wrapped in `bash -c`, `sh -c` or `eval` (a ledger or settings variable set on the outer
 command, or exported before it, counts for the wrapped one), options cut short (`--back lambda`), and a run started
-from inside the `studygate` folder (`cd studygate && python -m exp run`). It blocks a launch piped into a command
+from inside the `interplab` folder (`cd interplab && python -m exp run`). It blocks a launch piped into a command
 that names a shell or `xargs`, or into Python, and it judges a command that names `--backend` twice on every value.
 Every other command passes untouched. How to turn it on: `hooks/README.md`.
 
@@ -43,12 +43,12 @@ import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 # Module names as `python -m` takes them (dots) or as a path (slashes, with or without .py, or the folder itself).
-STUDY_CMD = re.compile(r"studygate[./]exp(?:[./](?:cli|__main__)(?:\.py)?)?/?\s+(run|chain|interactive)\b")
-# The same command run from inside the studygate folder (`cd studygate && python -m exp run ...`).
+STUDY_CMD = re.compile(r"interplab[./]exp(?:[./](?:cli|__main__)(?:\.py)?)?/?\s+(run|chain|interactive)\b")
+# The same command run from inside the interplab folder (`cd interplab && python -m exp run ...`).
 STUDY_CMD_IN_PKG = re.compile(r"(?:^|[\s/])exp(?:[./](?:cli|__main__)(?:\.py)?)?/?\s+(run|chain|interactive)\b")
-RAW_LAUNCH = re.compile(r"studygate[./](?:core[./]launch(?:\.py)?\s+start|infra[./]lambda_session(?:\.py)?\s+launch|"
+RAW_LAUNCH = re.compile(r"interplab[./](?:core[./]launch(?:\.py)?\s+start|infra[./]lambda_session(?:\.py)?\s+launch|"
                         r"infra[./]shared_host(?:\.py)?\s+start)\b")
-POOL_RUN = re.compile(r"studygate[./]infra[./]gpu_pool(?:\.py)?\s+run\b")      # its own default backend is lambda
+POOL_RUN = re.compile(r"interplab[./]infra[./]gpu_pool(?:\.py)?\s+run\b")      # its own default backend is lambda
 SHELLS = ("bash", "sh", "zsh", "dash", "ksh")
 # Commands that only show or search text: a launch quoted inside one of these is being read, not run.
 READ_ONLY = ("echo", "printf", "grep", "egrep", "fgrep", "rg", "git", "cat", "sed", "awk", "less", "head", "tail", "wc",
@@ -74,7 +74,7 @@ PROCESS_SUB = re.compile(r"[<>]\(")          # <(...) and >(...): a file whose t
 DEFINES_NAME = re.compile(r"(?:^|[;&|\s(])(?:function\s+[\w.:-]+|[\w.:-]+\s*\(\s*\))\s*[{(]|(?:^|[;&|\s])alias(?:\s+-\S*)*\s+[^\s-]\S*=")
 SOURCED_FILE = re.compile(r"(?:BASH_ENV|ENV)\+?=|--rcfile(?:=|$)|--init-file(?:=|$)")
 # Variables that point the launch at another ledger, another settings file or another instance limit.
-REDIRECT_NAMES = ("STUDYGATE_LEDGER", "STUDYGATE_SETTINGS", "STUDYGATE_MAX_INSTANCES")
+REDIRECT_NAMES = ("INTERPLAB_LEDGER", "INTERPLAB_SETTINGS", "INTERPLAB_MAX_INSTANCES")
 # Shell expansion the gate cannot read: a variable, command substitution or ANSI-C quote ($), a backtick, or a brace
 # list or sequence ({a,b}, {a..b}). The shell turns these into words the text does not show.
 EXPANSION = re.compile(r"[$`]|\{[^{}]*(?:,|\.\.)[^{}]*\}")
@@ -132,7 +132,7 @@ def _flag(tokens, name, least):
 
 
 def _code_may_launch(code):
-    return "studygate" in code and bool(STRING_LAMBDA.search(code) or RUNS_OTHER.search(code)
+    return "interplab" in code and bool(STRING_LAMBDA.search(code) or RUNS_OTHER.search(code)
                                         or (LAUNCHER_NAME.search(code) and STARTS.search(code)))
 
 
@@ -158,7 +158,7 @@ def _names_launch(text):
     """True when a line names a launch anywhere, even inside quotes or `$(...)`: a study or launcher command, or the
     package together with a word that starts something or the rented backend."""
     return bool(_looks_paid(text) or STUDY_CMD_IN_PKG.search(text)
-                or ("studygate" in text and re.search(r"\b(?:run|chain|interactive|start|launch)\s|\blambda\b", text)))
+                or ("interplab" in text and re.search(r"\b(?:run|chain|interactive|start|launch)\s|\blambda\b", text)))
 
 
 def _inner_commands(tokens):
@@ -235,7 +235,7 @@ def _unreadable_word(tokens, positional_ok):
 
 def _hidden_entry(tokens):
     """True when Python is started on a module or file whose name the shell builds (`python -m $M run`,
-    `python studygate/e*p/ run`), with a study subcommand word on the line: the gate cannot tell it is not a launch."""
+    `python interplab/e*p/ run`), with a study subcommand word on the line: the gate cannot tell it is not a launch."""
     if not any(t in ("run", "chain", "interactive") for t in tokens):
         return False
     for i, t in enumerate(tokens):
@@ -298,8 +298,8 @@ def check_study(path):
     """The ledger problem of one study's paid run, or None (imports the kit's own, standard-library code)."""
     if ROOT not in sys.path:
         sys.path.insert(0, ROOT)
-    from studygate.exp.spec import load_spec
-    from studygate.ledger import gate
+    from interplab.exp.spec import load_spec
+    from interplab.ledger import gate
     spec = load_spec(path)
     return gate.reservation_problem(spec.id, spec.worst_case_usd())
 
@@ -312,13 +312,13 @@ def decide(command, cwd=None, check=None, depth=0, redirected=False):
     command = (command or "").replace("\\\n", " ")           # a backslash at a line end joins the next line
     if HEREDOC_TO_PYTHON.search(command) and _code_may_launch(command):
         return False, ("the launch gate cannot check a launch written as Python code in a here-document. Run the "
-                       "study with `python -m studygate.exp run ...` written out")
-    if PIPE_TO_PYTHON.search(command) and "studygate" in command:
+                       "study with `python -m interplab.exp run ...` written out")
+    if PIPE_TO_PYTHON.search(command) and "interplab" in command:
         return False, ("the launch gate cannot check Python code piped into Python. Run the study with "
-                       "`python -m studygate.exp run ...` written out")
+                       "`python -m interplab.exp run ...` written out")
     if PIPE_TO_SHELL.search(command) and _looks_paid(command):
         return False, ("the launch gate cannot check a launch that is piped into a shell or xargs. Write the command out: "
-                       "`python -m studygate.exp run ...`")
+                       "`python -m interplab.exp run ...`")
     if PROCESS_SUB.search(command) and _names_launch(command):
         return False, ("the launch gate cannot read this command: it holds process substitution (<(...) or >(...)), "
                        "which hands a command text the gate does not see. Write the command out plainly")
@@ -327,7 +327,7 @@ def decide(command, cwd=None, check=None, depth=0, redirected=False):
                        "the shell may run with other words. Write the launch out plainly, outside any function")
     if "$'" in command:                                       # ANSI-C quoting: \x6c, \154 and friends hide words
         decoded = _decode_ansi_c(command)
-        if "studygate" in decoded or _looks_paid(decoded) or STUDY_CMD_IN_PKG.search(decoded):
+        if "interplab" in decoded or _looks_paid(decoded) or STUDY_CMD_IN_PKG.search(decoded):
             return False, ("the launch gate cannot read this command: it holds ANSI-C quoting ($'...'), which the shell "
                            "decodes into words the text does not show. Write the options out plainly")
     segments = _segments(command)
@@ -347,7 +347,7 @@ def decide(command, cwd=None, check=None, depth=0, redirected=False):
             continue
         if _python_code_launch(tokens):                    # before wrappers: the code may quote a launch line
             return False, ("the launch gate cannot check a launch written as Python code. Run the study with "
-                           "`python -m studygate.exp run ...` written out, so its ledger reservation can be checked")
+                           "`python -m interplab.exp run ...` written out, so its ledger reservation can be checked")
         inner = _inner_commands(tokens)
         if inner:                                           # a command handed to a shell: read that command instead
             # the wrapper's own words first: `bash -c "$(echo '...')"` hands on a text the shell builds
@@ -364,7 +364,7 @@ def decide(command, cwd=None, check=None, depth=0, redirected=False):
             continue
         if "--help" in tokens or "-h" in tokens:
             continue
-        in_pkg = os.path.basename(os.path.normpath(cwd)) == "studygate"     # `cd studygate && python -m exp run`
+        in_pkg = os.path.basename(os.path.normpath(cwd)) == "interplab"     # `cd interplab && python -m exp run`
         study = bool(STUDY_CMD.search(segment) or (in_pkg and STUDY_CMD_IN_PKG.search(segment)))
         if study or _looks_paid(segment):
             word = _unreadable_word(tokens, positional_ok=depth == 0 and not set_seen)
@@ -380,11 +380,11 @@ def decide(command, cwd=None, check=None, depth=0, redirected=False):
         if RAW_LAUNCH.search(segment) or (POOL_RUN.search(segment)
                                           and not _all_emulated(_options(tokens, "--backend", 3))):
             return False, ("this starts a rented GPU with a low-level launcher, which checks neither the study's design "
-                           "nor the budget ledger. Launch through `python -m studygate.exp run` or `chain` instead")
+                           "nor the budget ledger. Launch through `python -m interplab.exp run` or `chain` instead")
         if not study:
             continue
         backends = _options(tokens, "--backend", 3)
-        # a shared host that bills by the hour is a paid route on any --backend (studygate/exp/cli.py, cmd_run): the gate
+        # a shared host that bills by the hour is a paid route on any --backend (interplab/exp/cli.py, cmd_run): the gate
         # cannot tell from the text whether the host is rented or emulated, so it keeps the ledger on for every one
         shared = bool(_options(tokens, "--shared-host", 4))
         if not backends and not shared:
@@ -397,10 +397,10 @@ def decide(command, cwd=None, check=None, depth=0, redirected=False):
         if _flag(tokens, "--no-ledger", 6):
             return False, ("--no-ledger skips the budget ledger, and this project's launch gate does not allow that "
                            "on a paid backend or with --shared-host. Reserve the run's worst case (python -m "
-                           "studygate.ledger reserve), then launch without it")
+                           "interplab.ledger reserve), then launch without it")
         if redirected:
             return False, ("a paid launch must use the project's own ledger and settings (and instance limit): this line "
-                           "sets, or may set, STUDYGATE_LEDGER, STUDYGATE_SETTINGS or STUDYGATE_MAX_INSTANCES (by name, "
+                           "sets, or may set, INTERPLAB_LEDGER, INTERPLAB_SETTINGS or INTERPLAB_MAX_INSTANCES (by name, "
                            "or through source, `.`, set -a, BASH_ENV, ENV, --rcfile, env $(...) or a variable name the gate "
                            "cannot read). Remove that part")
         if "lambda" not in backends:                        # a shared host on a free backend: `run` itself checks the

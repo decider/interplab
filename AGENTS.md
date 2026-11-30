@@ -26,10 +26,10 @@ Ask a new user these four things before any work. Write the answers into `plans/
 Then:
 
 ```
-python -m studygate.doctor --fetch-tiny                      # what is set up; fetches the tiny test model once
-python -m studygate.ledger init --ceiling <USD>              # once; writes ledger/config.json
-python -m studygate.exp validate studies/exp_demo/study.json
-python -m studygate.exp smoke studies/exp_demo/study.json    # proves the install on the CPU; spends nothing
+python -m interplab.doctor --fetch-tiny                      # what is set up; fetches the tiny test model once
+python -m interplab.ledger init --ceiling <USD>              # once; writes ledger/config.json
+python -m interplab.exp validate studies/exp_demo/study.json
+python -m interplab.exp smoke studies/exp_demo/study.json    # proves the install on the CPU; spends nothing
 ```
 
 The smoke test runs offline, so the tiny model must be fetched first. If it fails, fix the install before you
@@ -37,12 +37,12 @@ design anything. Never print the value of a key.
 
 ## What lives where
 
-- `studygate/exp/`: the study framework: spec, rules, lock, compute, graders, records, costing, command line
+- `interplab/exp/`: the study framework: spec, rules, lock, compute, graders, records, costing, command line
   ([ARCHITECTURE](docs/ARCHITECTURE.md)). Read it before you add a study, op or grader.
-- `studygate/infra/`: the GPU work pool, cloud session, transport, warm hosts and storage ([GPU guide](docs/GPU.md)).
-- `studygate/core/`: launcher and host-side runner. `studygate/common/`: API caller, stats, files, settings, progress.
-- `studygate/host/`: the files that run on the GPU machine (flat; names keep the old `nm_` prefix).
-- `studygate/ledger/`: the budget ledger as code. `studygate/smoke/`, `studygate/fixtures/`: emulated hosts for tests.
+- `interplab/infra/`: the GPU work pool, cloud session, transport, warm hosts and storage ([GPU guide](docs/GPU.md)).
+- `interplab/core/`: launcher and host-side runner. `interplab/common/`: API caller, stats, files, settings, progress.
+- `interplab/host/`: the files that run on the GPU machine (flat; names keep the old `nm_` prefix).
+- `interplab/ledger/`: the budget ledger as code. `interplab/smoke/`, `interplab/fixtures/`: emulated hosts for tests.
 - `studies/<id>/`: one folder per study: `study.json` (the spec) and `study.py` (the class). The record lands beside
   them: `lock.json`, `smoke_receipt.json`, `results/`, `receipts/`, `RESULTS.md`.
 - `skills/<name>/SKILL.md`: step-by-step procedures. Read the one that fits before you act.
@@ -57,9 +57,9 @@ design anything. Never print the value of a key.
 3. **Respect caps.** Each step has a cap and a stop rule in its plan. A recovery (a crash or out-of-memory rerun) may
    pass the cap by at most 25%, logged in the ledger. A session about to miss its deadline may extend it once, by up to
    25% of its `max_minutes`, logged. Anything else past a cap is the user's call: stop and ask. Nothing passes the
-   ledger ceiling: `python -m studygate.ledger reserve` refuses a reservation that would, and only the user raises it.
+   ledger ceiling: `python -m interplab.ledger reserve` refuses a reservation that would, and only the user raises it.
 4. **Never exceed the user's GPU limit** (`max_gpu_instances`), counting every session on the account. Check the
-   live count before a launch (`python -m studygate.infra.gpu_access --out runs/access.json`).
+   live count before a launch (`python -m interplab.infra.gpu_access --out runs/access.json`).
 5. **Fix it before you look.** Measures, the pass bar, the stop rule and any word lists or settings that change the
    result are written down before any data exists. Name one primary measure; all others are exploratory. The bar
    changes only with `--amend` and the user's words, recorded in `lock.json`.
@@ -67,7 +67,7 @@ design anything. Never print the value of a key.
    change under you.
 7. **No credentials on GPU hosts or in the repository.** Use ungated mirrors with byte-identical weights (check the
    hashes) and upload from your own machine. `validate` refuses a value that looks like a key.
-8. **Call the API through the shared caller.** `studygate/common/llm.py` (`Caller`) gives a bounded pool, a spend cap,
+8. **Call the API through the shared caller.** `interplab/common/llm.py` (`Caller`) gives a bounded pool, a spend cap,
    retries and a reply cache. A client you build yourself has none of these.
 
 ### Optional rule pack: detection studies
@@ -92,22 +92,22 @@ The skills hold the exact commands: [run-experiment](skills/run-experiment/SKILL
    range. Settle open choices there ([design-card](skills/design-card/SKILL.md)).
 2. **Pre-register** in `plans/<id>.md` before any spend: question, design, bar, stop rule, cap.
 3. **Prepare on the CPU** (a helper's report is a lead until you check it). Copy `studies/exp_demo/`, write `study.json` and `study.py`, then
-   `python -m studygate.exp validate SPEC`, `smoke SPEC` (CPU, then one unit of each GPU op of the first wave through
-   the real host code on emulated hosts) and `cost SPEC` (the worst case against `cap_usd`). Test runs (`STUDYGATE_TEST=1`) and real runs
-   never mix: a real run on a test run is refused until `python -m studygate.exp clear-test SPEC` moves it aside.
+   `python -m interplab.exp validate SPEC`, `smoke SPEC` (CPU, then one unit of each GPU op of the first wave through
+   the real host code on emulated hosts) and `cost SPEC` (the worst case against `cap_usd`). Test runs (`INTERPLAB_TEST=1`) and real runs
+   never mix: a real run on a test run is refused until `python -m interplab.exp clear-test SPEC` moves it aside.
 4. **Amend** the plan with exact hardware, `max_minutes` and the worst-case cost before launch.
-5. **Reserve** the worst case under the study id: `python -m studygate.ledger reserve --step ID --usd X`. A run on
+5. **Reserve** the worst case under the study id: `python -m interplab.ledger reserve --step ID --usd X`. A run on
    `--backend lambda` refuses to start without it. `--no-ledger` skips that check, so never pass it on your own.
-6. **Launch** only with the user's approval: `python -m studygate.exp run SPEC --backend lambda --experimental
+6. **Launch** only with the user's approval: `python -m interplab.exp run SPEC --backend lambda --experimental
    --allow-launch --wait-capacity MIN` ([launch-gpu-session](skills/launch-gpu-session/SKILL.md)). `run` locks the spec first.
-   Several studies in a row: `python -m studygate.exp chain SPEC SPEC ... --backend lambda ...` (without `--keep-warm` each link
+   Several studies in a row: `python -m interplab.exp chain SPEC SPEC ... --backend lambda ...` (without `--keep-warm` each link
    boots its own GPU; add `--keep-warm N` to share one; stops at the first bar not met, unless `--keep-going`).
-7. **Watch** early (`python -m studygate.exp watch SPEC`); cancel if it is not working.
+7. **Watch** early (`python -m interplab.exp watch SPEC`); cancel if it is not working.
 8. **Analyze** with the pre-registered measures: `analyze SPEC`, then `report SPEC`. Check every number against
    `results/analysis.json`.
 9. **Settle** the ledger from the receipts: `chain` prints a `ledger settle` line for each study, and `warm release`
    prints the machine's bill. The study that started the machine carries its boot, idle and close time. Release any
-   warm GPU (`python -m studygate.exp warm release --all`) and confirm that no instance of yours is still running.
+   warm GPU (`python -m interplab.exp warm release --all`) and confirm that no instance of yours is still running.
 10. **Record** a learnings entry ([record-learning](skills/record-learning/SKILL.md)), nulls included.
 
 **Small pilots (about 10 USD or less) take a lighter path.** A short plan note written before any data
@@ -138,8 +138,8 @@ smoke, reserve, cap and settle all still apply. A pilot that meets its decision 
 Each comes from a real failure; the longer list is in [docs/OPERATING_LESSONS.md](docs/OPERATING_LESSONS.md).
 
 - **If the launching machine restarts or loses power, the GPU keeps billing.** The watchdog and controller ran there,
-  and the host holds no credentials. Check now: `python -m studygate.infra.gpu_access --out runs/access.json` (every
-  live instance), `python -m studygate.exp warm status`, then `python -m studygate.exp warm release --all`. For a run
+  and the host holds no credentials. Check now: `python -m interplab.infra.gpu_access --out runs/access.json` (every
+  live instance), `python -m interplab.exp warm status`, then `python -m interplab.exp warm release --all`. For a run
   that was going, give the same `run` command again ([launch-gpu-session](skills/launch-gpu-session/SKILL.md)).
 - **Optional launch gate.** The user may turn on `hooks/launch_gate.py`, which blocks a GPU launch the ledger does not
   cover ([hooks/README.md](hooks/README.md)).
@@ -152,13 +152,13 @@ Each comes from a real failure; the longer list is in [docs/OPERATING_LESSONS.md
 - **Watch a paid run early, and cancel it if it is not working.** Check within 10 minutes of each new phase. Look at
   runs cut at a cap, empty outputs and odd rates.
 - **A job longer than 5 minutes writes progress every minute** and registers a stack dump
-  (`studygate/common/progress.py`). Time a 1 to 5% slice first.
+  (`interplab/common/progress.py`). Time a 1 to 5% slice first.
 - **A stall is no progress for 10 minutes,** whatever a status line says. Wait in blocks of at most 5 minutes
-  (`python -m studygate.common.watch PROGRESS.json --pid P`), then dump the stack and fix or restart.
+  (`python -m interplab.common.watch PROGRESS.json --pid P`), then dump the stack and fix or restart.
 - **A timeout does not prove a paid job failed.** Check the instance list before retrying.
 - **Kill by exact process id,** never by a name pattern. Killing a run leaves its detached launcher: kill it too.
 - **Results leave the disk** only with `--hf-sync PREFIX` (off by default); keep free disk above 3 GB.
-- **Release a warm GPU** (only with `--keep-warm`) idle for 30 minutes: `python -m studygate.exp warm release --all`.
+- **Release a warm GPU** (only with `--keep-warm`) idle for 30 minutes: `python -m interplab.exp warm release --all`.
 - **A stage that reads another stage's output waits until it is complete.**
 - **Helpers prepare; only the approved session launches.**
 - **Keep 2 or 3 directions moving.** While one step runs, prepare the next. If nothing is queued, offer the user
@@ -168,7 +168,7 @@ Each comes from a real failure; the longer list is in [docs/OPERATING_LESSONS.md
 
 - Skills live in `skills/<name>/SKILL.md`; `.claude/skills/<name>` and `.agents/skills/<name>` are relative symlinks to
   them. If your tool does not list a skill, read its file directly. [skills/README.md](skills/README.md) says how to add one.
-- Keys come from the environment (`.env.example` names them). The judge reads `STUDYGATE_ANTHROPIC_KEY`, never
+- Keys come from the environment (`.env.example` names them). The judge reads `INTERPLAB_ANTHROPIC_KEY`, never
   `ANTHROPIC_API_KEY`. Write amounts as "10.12 USD": some agents rewrite a dollar sign before a digit.
 - Without a scheduler that survives restarts, write live sessions, deadlines and restart commands into
   `plans/PROJECT_SETTINGS.md`.

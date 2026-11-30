@@ -1,4 +1,4 @@
-"""Keep-warm, off unless asked for (studygate/exp/warm.py, cli, compute.WarmAttach): the default rule, the registry, auto-attach,
+"""Keep-warm, off unless asked for (interplab/exp/warm.py, cli, compute.WarmAttach): the default rule, the registry, auto-attach,
 ``warm status`` and ``warm release``. A fake shared host (test_exp_hf_sync_warm): no GPU, no network, no money."""
 import json
 import os
@@ -7,10 +7,10 @@ import types
 
 import pytest
 
-from studygate.common import io as cio
-from studygate.exp import cli as exp_cli
-from studygate.exp import compute as CP
-from studygate.exp import warm as W
+from interplab.common import io as cio
+from interplab.exp import cli as exp_cli
+from interplab.exp import compute as CP
+from interplab.exp import warm as W
 from test_exp_framework import POOL_STUDY, exp_for, gpu_doc, make_study, pool_compute, quiet, toy_op  # noqa: F401
 from test_exp_hf_sync_warm import FakeSharedHost, warm_registry, warm_run  # noqa: F401
 from test_gpu_pool import no_leftover_hosts  # noqa: F401  (autouse)
@@ -164,7 +164,7 @@ def test_pick_takes_a_live_host_with_enough_time_and_ignores_dead_or_short_ones(
 
 
 def test_run_logs_the_attach_path_and_falls_back_to_a_new_host(tmp_path, monkeypatch, capsys):
-    from studygate.infra import shared_host as SH
+    from interplab.infra import shared_host as SH
     monkeypatch.setattr(SH, "SharedHost", FakeSharedHost)
     KW = LAM + ["--keep-warm", "30"]
     rc, e = run_cli(monkeypatch, KW)
@@ -183,7 +183,7 @@ def test_run_logs_the_attach_path_and_falls_back_to_a_new_host(tmp_path, monkeyp
 
 def attach_run(tmp_path, d, name, cancel=False):
     doc = gpu_doc(ops=[dict(name="t", op="toy")], health=[dict(metric="error_share", max=0.5)])
-    from studygate.exp.spec import spec_hash
+    from interplab.exp.spec import spec_hash
     sp = make_study(tmp_path, doc, POOL_STUDY, sid=name)
     exp = exp_for(tmp_path, sp)
     exp.record.write_smoke_receipt(dict(spec_hash=spec_hash(exp.spec), code_hash=exp.code_hash(), passed=True))
@@ -244,7 +244,7 @@ def test_make_compute_attach_builds_a_slot_on_the_registered_host(tmp_path, toy_
 
 # ------------------------------------------------------------------------------------------------ warm status / release
 def test_warm_status_lists_live_hosts_with_minutes_and_usd(tmp_path, monkeypatch, capsys):
-    from studygate.infra import shared_host as SH
+    from interplab.infra import shared_host as SH
     monkeypatch.setattr(SH, "SharedHost", FakeSharedHost)
     assert exp_cli.main(["warm", "status"]) == 0 and "no live warm host" in capsys.readouterr().out
     host_dir(tmp_path, "ok", 7200.0)
@@ -259,7 +259,7 @@ def test_warm_status_lists_live_hosts_with_minutes_and_usd(tmp_path, monkeypatch
 
 
 def test_warm_release_all_closes_every_host_records_the_hold_and_clears_the_registry(tmp_path, monkeypatch, capsys, toy_op):
-    from studygate.infra import shared_host as SH
+    from interplab.infra import shared_host as SH
     monkeypatch.setattr(SH, "SharedHost", FakeSharedHost)
     exp, comp, st, d = warm_run(tmp_path)
     exp.run(comp)
@@ -276,7 +276,7 @@ def test_warm_release_all_closes_every_host_records_the_hold_and_clears_the_regi
 def test_warm_release_by_spec_and_argument_errors(tmp_path, monkeypatch, capsys, toy_op):
     exp, comp, st, d = warm_run(tmp_path)
     exp.run(comp)
-    from studygate.infra import shared_host as SH
+    from interplab.infra import shared_host as SH
     monkeypatch.setattr(SH, "SharedHost", FakeSharedHost)
     monkeypatch.setattr(exp_cli, "load_experiment", lambda path: exp)
     assert exp_cli.main(["warm", "release"]) == 1 and "--all or one study.json" in capsys.readouterr().out
@@ -364,7 +364,7 @@ def test_ctrl_c_of_the_driver_keeps_the_host(tmp_path, toy_op):
 
 
 def test_failed_units_keep_the_host_and_say_so(tmp_path, toy_op, monkeypatch):
-    from studygate.host import nm_exp_ops
+    from interplab.host import nm_exp_ops
 
     def op(unit, ctx):
         if unit["args"].get("i") == 0:

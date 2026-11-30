@@ -24,8 +24,8 @@ Stage 1 spends no money and publishes nothing.
 6. One small example study that is not about neurons. A CI workflow that runs the tests on a clean machine.
 7. A scan of every file for private names, keys and the project's wording.
 
-The new name is the user's pick (free on PyPI on 29 Nov: studygate, prestudy, budgetlab, prelaunch, studyguard,
-gpugate, spendlock); the rename is a mechanical last step once it is chosen.
+The name is the user's pick: `studygate` first (30 Nov), then `interplab` (30 Nov), once the kit was pitched as an
+interpretability lab that a coding agent runs. Both renames were mechanical.
 
 ## Pass test
 

@@ -1,4 +1,4 @@
-"""The test jail (studygate/host/nm_jail.py): model-written code runs against a test file in a child process.
+"""The test jail (interplab/host/nm_jail.py): model-written code runs against a test file in a child process.
 
 Checks that results come back by test name, that a file outside the jail's folder, a socket and a new process are
 refused (and reported as a failed test or an error, never run), that an endless loop ends at the wall limit, that the
@@ -11,7 +11,7 @@ import textwrap
 
 import pytest
 
-from studygate.host import nm_jail
+from interplab.host import nm_jail
 
 pytestmark = pytest.mark.skipif(not sys.platform.startswith("linux"), reason="the jail is Linux only")
 

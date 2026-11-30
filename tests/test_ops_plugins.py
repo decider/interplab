@@ -1,5 +1,5 @@
-"""A study's own operations: the sandbox-side checks (studygate/exp/ops.py ``plugin_problems``), the host-side loader
-(studygate/host/nm_exp_ops.py ``load_plugins``, batch ops) and the example study that brings its own op
+"""A study's own operations: the sandbox-side checks (interplab/exp/ops.py ``plugin_problems``), the host-side loader
+(interplab/host/nm_exp_ops.py ``load_plugins``, batch ops) and the example study that brings its own op
 (studies/surprisal_demo)."""
 import os
 import sys
@@ -7,8 +7,8 @@ import textwrap
 
 import pytest
 
-from studygate.exp import ops as O
-from studygate.host import nm_exp_ops as H
+from interplab.exp import ops as O
+from interplab.host import nm_exp_ops as H
 
 KIT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DEMO = os.path.join(KIT, "studies", "surprisal_demo")
@@ -221,7 +221,7 @@ def test_a_batch_op_may_not_emit_a_unit_twice(tmp_path, plugin_state):
 
 # ------------------------------------------------------------------------------------------------ the example study
 def _demo(tmp_path):
-    from studygate.exp.experiment import load_experiment
+    from interplab.exp.experiment import load_experiment
     return load_experiment(os.path.join(DEMO, "study.json"), raw=str(tmp_path / "raw"), log=lambda *a: None)
 
 
@@ -260,7 +260,7 @@ def test_the_example_op_loads_on_the_host_from_its_path(plugin_state):
 def test_surprisal_demo_smoke_passes_including_pool_local(tmp_path, plugin_state, monkeypatch):
     pytest.importorskip("torch")
     pytest.importorskip("transformers")
-    monkeypatch.setenv("STUDYGATE_TEST", "1")
+    monkeypatch.setenv("INTERPLAB_TEST", "1")
     exp = _demo(tmp_path)
     r = exp.smoke(pool_local=True)
     assert r["passed"], r

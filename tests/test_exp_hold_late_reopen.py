@@ -2,7 +2,7 @@
 import os
 import types
 
-from studygate.exp import compute as CO
+from interplab.exp import compute as CO
 
 
 class FakeQueue:

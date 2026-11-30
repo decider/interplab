@@ -7,13 +7,13 @@ import sys
 
 import pytest
 
-from studygate.common import paid
-from studygate.core import launch
-from studygate.exp import cli
-from studygate.exp.spec import spec_hash
-from studygate.infra import gpu_pool as GP
-from studygate.infra import lambda_session as ls
-from studygate.infra import shared_host as SH
+from interplab.common import paid
+from interplab.core import launch
+from interplab.exp import cli
+from interplab.exp.spec import spec_hash
+from interplab.infra import gpu_pool as GP
+from interplab.infra import lambda_session as ls
+from interplab.infra import shared_host as SH
 from tests.test_exp_framework import cpu_doc, exp_for, make_study
 
 MESSAGE = ("paid GPU routes are experimental, Lambda has no provider-side spending limit we could find, and a dead "
@@ -33,9 +33,9 @@ def nothing_reachable(tmp_path, monkeypatch):
     monkeypatch.setattr(ls, "api", boom)
     monkeypatch.setattr(cli, "ledger_problem", boom)
     monkeypatch.setattr(cli, "load_experiment", boom)
-    monkeypatch.setenv("STUDYGATE_GPU_BOARD", "off")
-    monkeypatch.setenv("STUDYGATE_LEDGER", str(tmp_path / "ledger"))
-    monkeypatch.setenv("STUDYGATE_EXP_WARM_REGISTRY", str(tmp_path / "warm.json"))
+    monkeypatch.setenv("INTERPLAB_GPU_BOARD", "off")
+    monkeypatch.setenv("INTERPLAB_LEDGER", str(tmp_path / "ledger"))
+    monkeypatch.setenv("INTERPLAB_EXP_WARM_REGISTRY", str(tmp_path / "warm.json"))
 
 
 LAUNCH_FLAGS = ["--allow-launch", "--wait-capacity", "5"]
@@ -67,7 +67,7 @@ def _shared_host(tmp_path, *extra):
 
 
 def _gpu_pool(tmp_path, *extra):
-    return GP.main(["run", "--work", str(tmp_path / "w"), "--adapter", "studygate.infra.gpu_pool_toy:ToyAdapter",
+    return GP.main(["run", "--work", str(tmp_path / "w"), "--adapter", "interplab.infra.gpu_pool_toy:ToyAdapter",
                     "--max-gpus", "1", "--max-usd", "5", "--max-minutes", "30", "--hourly-usd", "2",
                     "--backend", "lambda", *LAUNCH_FLAGS, *extra])
 
@@ -85,7 +85,7 @@ def _exp_run_shared_free_backend(tmp_path, *extra):
 
 
 def _gpu_board_take(tmp_path, *extra):
-    from studygate.infra import gpu_board
+    from interplab.infra import gpu_board
     return gpu_board.main(["take", "--offer", "o1", "--dir", str(tmp_path / "h"), "--reserved-usd", "2", "--step", "X",
                            *extra])
 
@@ -113,9 +113,9 @@ def test_every_paid_entry_point_refuses_without_experimental(tmp_path, monkeypat
 @pytest.mark.parametrize("name,call", ENTRY_POINTS, ids=[n for n, _ in ENTRY_POINTS])
 def test_every_paid_entry_point_refuses_a_test_run_even_with_experimental(tmp_path, monkeypatch, capsys,
                                                                           nothing_reachable, name, call):
-    """STUDYGATE_TEST=1 on a paid route would rent a GPU to run the tiny test model: refused first, flag or no flag."""
+    """INTERPLAB_TEST=1 on a paid route would rent a GPU to run the tiny test model: refused first, flag or no flag."""
     monkeypatch.setattr(sys, "argv", list(sys.argv))
-    monkeypatch.setenv("STUDYGATE_TEST", "1")
+    monkeypatch.setenv("INTERPLAB_TEST", "1")
     try:
         rc = call(tmp_path, "--experimental")
     except SystemExit as e:
@@ -127,13 +127,13 @@ def test_every_paid_entry_point_refuses_a_test_run_even_with_experimental(tmp_pa
 
 
 def test_the_test_refusal_follows_the_switch(monkeypatch):
-    monkeypatch.setenv("STUDYGATE_TEST", "1")
+    monkeypatch.setenv("INTERPLAB_TEST", "1")
     assert paid.problem(True) == paid.TEST_REFUSAL and paid.problem(False) == paid.TEST_REFUSAL
-    with pytest.raises(SystemExit, match="STUDYGATE_TEST=1"):
+    with pytest.raises(SystemExit, match="INTERPLAB_TEST=1"):
         paid.require(True)
-    monkeypatch.setenv("STUDYGATE_TEST", "0")
+    monkeypatch.setenv("INTERPLAB_TEST", "0")
     assert paid.problem(True) is None and paid.problem(False) == paid.REFUSAL
-    monkeypatch.delenv("STUDYGATE_TEST")
+    monkeypatch.delenv("INTERPLAB_TEST")
     assert paid.problem(True) is None
 
 
@@ -153,8 +153,8 @@ def test_the_flag_helper_adds_a_plain_switch():
 
 
 def test_a_local_backend_needs_no_flag(tmp_path, monkeypatch):
-    monkeypatch.setenv("STUDYGATE_EXP_RAW", str(tmp_path / "raw"))
-    monkeypatch.setenv("STUDYGATE_TEST", "1")
+    monkeypatch.setenv("INTERPLAB_EXP_RAW", str(tmp_path / "raw"))
+    monkeypatch.setenv("INTERPLAB_TEST", "1")
     spec = _with_receipt(tmp_path, cpu_doc())
     assert cli.main(["run", spec, "--backend", "local"]) == 0
 
@@ -162,7 +162,7 @@ def test_a_local_backend_needs_no_flag(tmp_path, monkeypatch):
 def test_the_core_launcher_hands_the_flag_to_the_session_launcher():
     import inspect
     assert '"launch", "--allow-launch", "--experimental"' in inspect.getsource(launch.start)
-    from studygate.infra import gpu_session
+    from interplab.infra import gpu_session
     assert '"start", "--allow-launch", "--experimental"' in inspect.getsource(gpu_session)
 
 
@@ -175,10 +175,10 @@ def test_interactive_refuses_a_paid_backend_outright(tmp_path, capsys, nothing_r
 
 def test_interactive_keeps_working_on_a_free_backend(tmp_path, monkeypatch, capsys):
     import io
-    from studygate.exp import compute as CP
-    from studygate.exp import explore
-    monkeypatch.setenv("STUDYGATE_EXP_RAW", str(tmp_path / "raw"))
-    monkeypatch.setenv("STUDYGATE_TEST", "1")
+    from interplab.exp import compute as CP
+    from interplab.exp import explore
+    monkeypatch.setenv("INTERPLAB_EXP_RAW", str(tmp_path / "raw"))
+    monkeypatch.setenv("INTERPLAB_TEST", "1")
     spec = _with_receipt(tmp_path, cpu_doc(kind="gpu", cap_usd=5.0, hardware=dict(
         gpu_types={"gpu_1x_a10": 0.86}, max_gpus=1, max_minutes=60, work_minutes_estimate=5),
         seeds=dict(units=1), ops=[dict(name="e", op="echo")]))
@@ -212,8 +212,8 @@ def _with_receipt(tmp_path, doc):
 
 @pytest.fixture
 def clean(tmp_path, monkeypatch):
-    monkeypatch.setenv("STUDYGATE_EXP_RAW", str(tmp_path / "raw"))
-    monkeypatch.setenv("STUDYGATE_TEST", "1")
+    monkeypatch.setenv("INTERPLAB_EXP_RAW", str(tmp_path / "raw"))
+    monkeypatch.setenv("INTERPLAB_TEST", "1")
     return monkeypatch
 
 
@@ -350,7 +350,7 @@ def test_a_paid_shared_host_needs_allow_launch_even_on_a_free_backend(tmp_path, 
 
 
 def test_the_library_path_refuses_a_paid_shared_host_without_the_flags(tmp_path, nothing_reachable):
-    from studygate.exp import compute as CP
+    from interplab.exp import compute as CP
     import dataclasses
     spec = dataclasses.replace(exp_for(tmp_path, make_study(tmp_path, cpu_doc())).spec, kind="gpu")
     host = _paid_host_dir(tmp_path)
@@ -362,7 +362,7 @@ def test_the_library_path_refuses_a_paid_shared_host_without_the_flags(tmp_path,
 
 def test_an_emulated_shared_host_needs_no_flag(tmp_path, monkeypatch):
     import dataclasses
-    from studygate.exp import compute as CP
+    from interplab.exp import compute as CP
     exp = exp_for(tmp_path, make_study(tmp_path, cpu_doc()))
     spec = dataclasses.replace(exp.spec, kind="gpu")
     monkeypatch.setattr(GP, "step_backend_factory", lambda *a, **k: object())

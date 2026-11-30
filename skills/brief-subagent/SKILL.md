@@ -23,15 +23,15 @@ Goal: <the study's question and what this piece must deliver, in plain behaviora
 
 Read first: AGENTS.md, docs/ARCHITECTURE.md, studies/exp_demo/ (the smallest complete study), <files to copy>.
 
-Reuse first: <the shared pieces this study should use: studygate/exp (ops, evaluators, analysis), studygate/common
+Reuse first: <the shared pieces this study should use: interplab/exp (ops, evaluators, analysis), interplab/common
 (stats, llm, io, progress)>. Before writing new code, look there. If a needed piece is missing and other studies would
 use it, build it as a shared module with its own CPU test, not inside this study, and say so in the report. If a piece
 the design depends on does not exist (for example a generation mode), stop and report it before costing the design.
 
 Deliverables:
 1. <files and what each does: studies/<id>/study.json, study.py, any op or grader>.
-2. `python -m studygate.exp validate` passes, and `smoke` passes (STUDYGATE_TEST=1, real-data variables unset; the tiny
-   test model fetched once with `python -m studygate.doctor --fetch-tiny`). `python -m pytest -q -n 4 tests` still passes.
+2. `python -m interplab.exp validate` passes, and `smoke` passes (INTERPLAB_TEST=1, real-data variables unset; the tiny
+   test model fetched once with `python -m interplab.doctor --fetch-tiny`). `python -m pytest -q -n 4 tests` still passes.
 3. A cost estimate for <hardware> from earlier receipts: expected minutes, max_minutes, worst case.
 4. The exact commands to run it, checked against each tool's --help.
 

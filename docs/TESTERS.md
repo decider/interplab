@@ -12,7 +12,7 @@ useful thing you can send.
 
 - Use only the free part: `validate`, `smoke`, `cost` and the local demo run. **Never pass `--experimental`**, and do
   not set a GPU provider key. Nothing here needs money, an account or a key.
-- Keep `STUDYGATE_TEST=1` exported in every terminal for every free command during the trial (the README sets it in
+- Keep `INTERPLAB_TEST=1` exported in every terminal for every free command during the trial (the README sets it in
   the setup block). It means "tiny model, mock API replies, emulated hosts". Without it, `smoke` and local runs are
   refused, or need `--real-model`, which downloads the study's real model to your machine.
 - Paid routes are off. If you want to try one later, that is your own decision after the trial, with your own money.
@@ -22,7 +22,7 @@ useful thing you can send.
 ## What to do, in order
 
 1. **Set up and run the quickstart.** Follow "Try it in ten minutes, with no accounts" in [README.md](../README.md),
-   from `uv venv` to `python -m studygate.exp report studies/exp_demo/study.json`. Your agent may do the steps.
+   from `uv venv` to `python -m interplab.exp report studies/exp_demo/study.json`. Your agent may do the steps.
    **Write down the clock time you start and the clock time you finish.** Budget about 30 minutes, most of it the
    one-time download of the model library.
 2. **Write a plan for a study you really mean to run.** Copy `studies/exp_demo`, or follow
@@ -31,9 +31,9 @@ useful thing you can send.
 3. **Check it.** Run these three from the kit folder and read every message:
 
    ```
-   python -m studygate.exp validate studies/<your_id>/study.json
-   python -m studygate.exp smoke studies/<your_id>/study.json
-   python -m studygate.exp cost studies/<your_id>/study.json
+   python -m interplab.exp validate studies/<your_id>/study.json
+   python -m interplab.exp smoke studies/<your_id>/study.json
+   python -m interplab.exp cost studies/<your_id>/study.json
    ```
 
    Ask: does each refusal make sense? Is the worst-case cost the real worst case for your study? If your study needs

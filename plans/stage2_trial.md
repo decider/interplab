@@ -37,7 +37,7 @@ python -m tools.export_fresh --source <checkout> --ref HEAD --out <new empty fol
 It copies `research-kit/` at that ref with `git archive`, scans the text of every file, every file name and every symlink
 name and target for known shapes (key shapes, secret assignments, email addresses, user@IP, links to the assistant's
 web pages, dataset paths, home folders, code host and model hub account links, model names), then makes one commit, "Initial import", by
-"studygate authors" with a placeholder no-reply address. It also checks that the result has one commit and no ignored
+"interplab authors" with a placeholder no-reply address. It also checks that the result has one commit and no ignored
 or untracked file. The scan rules and the allow list are data at the top of the file. The scan finds only those shapes, so
 the project lead also reads the exported files before the push. The project lead then creates a
 private repository by hand, adds the remote, pushes, and adds the testers with read access.

@@ -1,11 +1,11 @@
-"""The pipeline of studies (studygate/exp/chain.py): every link is checked before anything runs, the chain stops at the
+"""The pipeline of studies (interplab/exp/chain.py): every link is checked before anything runs, the chain stops at the
 first link that did not pass, and whatever it left warm is closed however it ended."""
 import json
 import os
 
 import pytest
 
-from studygate.exp import chain as C
+from interplab.exp import chain as C
 from tests.study_copy import copy_study
 
 KIT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -216,9 +216,9 @@ def _copy_demo(tmp_path, name="exp_demo", bar=None, new_id=None):
 
 
 def test_the_command_refuses_a_chain_with_no_smoke_receipt(tmp_path, monkeypatch, capsys):
-    from studygate.exp import cli
-    monkeypatch.setenv("STUDYGATE_TEST", "1")
-    monkeypatch.setenv("STUDYGATE_EXP_RAW", str(tmp_path / "raw"))
+    from interplab.exp import cli
+    monkeypatch.setenv("INTERPLAB_TEST", "1")
+    monkeypatch.setenv("INTERPLAB_EXP_RAW", str(tmp_path / "raw"))
     spec = _copy_demo(tmp_path)
     assert cli.main(["chain", spec, "--backend", "local"]) == 1
     out = capsys.readouterr().out
@@ -230,10 +230,10 @@ def test_the_command_refuses_a_chain_with_no_smoke_receipt(tmp_path, monkeypatch
 
 def test_the_command_does_not_tell_the_last_link_to_drop_the_warm_host(tmp_path, monkeypatch):
     """`run --no-keep-warm` would not attach to the warm host the link before left: the chain closes the host itself."""
-    from studygate.exp import cli
+    from interplab.exp import cli
     seen = []
     monkeypatch.setattr(C, "link_problems", lambda *a, **k: [])
-    monkeypatch.setattr("studygate.exp.experiment.Experiment.do_analyze", lambda self: MET, raising=False)
+    monkeypatch.setattr("interplab.exp.experiment.Experiment.do_analyze", lambda self: MET, raising=False)
     real_main = cli.main
 
     def fake_main(argv):
@@ -242,7 +242,7 @@ def test_the_command_does_not_tell_the_last_link_to_drop_the_warm_host(tmp_path,
             return 0
         return real_main(argv)
     monkeypatch.setattr(cli, "main", fake_main)
-    monkeypatch.setenv("STUDYGATE_EXP_RAW", str(tmp_path / "raw"))
+    monkeypatch.setenv("INTERPLAB_EXP_RAW", str(tmp_path / "raw"))
     one, two = _copy_demo(tmp_path, new_id="demo_one"), _copy_demo(tmp_path, new_id="demo_two")
     rc = real_main(["chain", one, two, "--backend", "lambda", "--experimental", "--allow-launch", "--wait-capacity", "20",
                     "--no-ledger", "--keep-warm", "20"])
@@ -258,9 +258,9 @@ def test_the_command_does_not_tell_the_last_link_to_drop_the_warm_host(tmp_path,
 def test_the_command_runs_a_chain_on_this_machine(tmp_path, monkeypatch, capsys):
     pytest.importorskip("torch")
     pytest.importorskip("transformers")
-    from studygate.exp import cli
-    monkeypatch.setenv("STUDYGATE_TEST", "1")
-    monkeypatch.setenv("STUDYGATE_EXP_RAW", str(tmp_path / "raw"))
+    from interplab.exp import cli
+    monkeypatch.setenv("INTERPLAB_TEST", "1")
+    monkeypatch.setenv("INTERPLAB_EXP_RAW", str(tmp_path / "raw"))
     easy, hard = _copy_demo(tmp_path, bar=0.0, new_id="demo_easy"), _copy_demo(tmp_path, bar=1.01, new_id="demo_hard")
     last = _copy_demo(tmp_path, bar=0.0, new_id="demo_last")
     for spec in (easy, hard, last):
@@ -284,7 +284,7 @@ def test_the_command_runs_a_chain_on_this_machine(tmp_path, monkeypatch, capsys)
 def test_a_refusal_raised_deep_in_a_run_is_recorded_as_refused(tmp_path, monkeypatch, capsys):
     """`run --backend lambda` without --allow-launch ends with SystemExit(message): the chain records the link as
     refused, writes its record and stops, instead of dying without a summary."""
-    from studygate.exp import cli
+    from interplab.exp import cli
     monkeypatch.setattr(C, "link_problems", lambda *a, **k: [])
     real_main = cli.main
 
@@ -293,7 +293,7 @@ def test_a_refusal_raised_deep_in_a_run_is_recorded_as_refused(tmp_path, monkeyp
             raise SystemExit("a lambda launch needs --allow-launch and --wait-capacity <minutes>")
         return real_main(argv)
     monkeypatch.setattr(cli, "main", fake_main)
-    monkeypatch.setenv("STUDYGATE_EXP_RAW", str(tmp_path / "raw"))
+    monkeypatch.setenv("INTERPLAB_EXP_RAW", str(tmp_path / "raw"))
     one, two = _copy_demo(tmp_path, new_id="demo_one"), _copy_demo(tmp_path, new_id="demo_two")
     assert real_main(["chain", one, two, "--backend", "lambda", "--experimental", "--no-ledger"]) == 3
     out = capsys.readouterr().out
@@ -335,7 +335,7 @@ def test_a_host_started_by_a_study_outside_the_chain_adds_no_overhead_to_the_lin
 
 
 def test_host_bill_reads_the_shared_hosts_split_and_names_who_started_it():
-    from studygate.exp import compute as CP
+    from interplab.exp import compute as CP
 
     class Host:
         def receipts(self, write=True):
@@ -374,9 +374,9 @@ def test_the_record_path_is_shown_from_the_current_folder_when_it_lies_inside(tm
 
 
 def test_a_chain_on_a_paid_backend_needs_experimental_before_anything_else(tmp_path, monkeypatch, capsys):
-    from studygate.exp import cli
+    from interplab.exp import cli
     monkeypatch.setattr(C, "link_problems", lambda *a, **k: pytest.fail("no check may run before the flag is checked"))
-    monkeypatch.setenv("STUDYGATE_EXP_RAW", str(tmp_path / "raw"))
+    monkeypatch.setenv("INTERPLAB_EXP_RAW", str(tmp_path / "raw"))
     one = _copy_demo(tmp_path, new_id="demo_one")
     assert cli.main(["chain", one, "--backend", "lambda", "--allow-launch", "--wait-capacity", "20"]) == 1
     out = capsys.readouterr().out

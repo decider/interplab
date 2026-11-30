@@ -1,4 +1,4 @@
-"""The shared direct caller (studygate/common/llm.py): costs, requests, cache hits and retries, on mock
+"""The shared direct caller (interplab/common/llm.py): costs, requests, cache hits and retries, on mock
 clients only (no network, no spend).
 
 Golden values were recorded once, before the callers shared one implementation: ``fixtures/common_llm_golden.json``
@@ -9,7 +9,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from studygate.common import llm as CL
+from interplab.common import llm as CL
 
 GRID = [(0, 0), (1, 1), (1234, 567), (99_999, 10), (100_000, 10), (100_001, 10), (250_000, 4000)]
 
@@ -118,7 +118,7 @@ def test_shared_caller_resumes_spend_from_the_log_and_stops_at_the_cap(tmp_path)
 
 
 def test_a_torn_last_line_in_the_reply_cache_or_log_does_not_stop_a_restart(tmp_path):
-    from studygate.common.io import read_jsonl
+    from interplab.common.io import read_jsonl
     log, cache = str(tmp_path / "log.jsonl"), str(tmp_path / "replies.jsonl")
     c = CL.Caller(log, cap_usd=1.0, pool=1, client=CL.MockClient(), cache_path=cache)
     c.ask(CL.HAIKU, "s", "u", SCHEMA)
@@ -134,7 +134,7 @@ def test_a_torn_last_line_in_the_reply_cache_or_log_does_not_stop_a_restart(tmp_
 
 
 def test_read_jsonl_still_raises_on_damage_before_the_last_line(tmp_path):
-    from studygate.common.io import read_jsonl
+    from interplab.common.io import read_jsonl
     p = tmp_path / "x.jsonl"
     p.write_text('{"a": 1}\nnot json\n{"b": 2}\n')
     with pytest.raises(ValueError, match="line 2"):

@@ -11,8 +11,8 @@ reaches it about 1 time in 100 (``shuffle_p`` measures that on the study's own d
 """
 import numpy as np
 
-from studygate.exp.analysis import neurons as N
-from studygate.exp.experiment import Experiment
+from interplab.exp.analysis import neurons as N
+from interplab.exp.experiment import Experiment
 
 SPLITS = ("fit", "heldout")          # wave 0 records the fit texts, wave 1 the held-out texts
 

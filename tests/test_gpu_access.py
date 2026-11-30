@@ -3,7 +3,7 @@ import urllib.error
 
 import pytest
 
-from studygate.infra import gpu_access as G
+from interplab.infra import gpu_access as G
 
 ID = 'a' * 32
 OTHER = 'b' * 32

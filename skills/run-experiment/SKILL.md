@@ -35,24 +35,24 @@ Copy `studies/exp_demo/` to `studies/<id>/`, then write `study.json` (the spec) 
 `next_units` and `analyze`). Split independent pieces across helpers ([brief-subagent](../brief-subagent/SKILL.md)).
 
 ```
-python -m studygate.exp validate studies/<id>/study.json   # every rule at once; exit 1 on an error
-python -m studygate.exp smoke    studies/<id>/study.json   # CPU run, then one unit of each op on emulated hosts
-python -m studygate.exp cost     studies/<id>/study.json   # worst case against cap_usd
+python -m interplab.exp validate studies/<id>/study.json   # every rule at once; exit 1 on an error
+python -m interplab.exp smoke    studies/<id>/study.json   # CPU run, then one unit of each op on emulated hosts
+python -m interplab.exp cost     studies/<id>/study.json   # worst case against cap_usd
 ```
 
-- Run the smoke with `STUDYGATE_TEST=1` and the real-data variables unset, in a clean work folder. It runs offline, so
-  fetch the tiny test model once first: `python -m studygate.doctor --fetch-tiny`.
-- `--backend local` or `pool-local` without `STUDYGATE_TEST=1` is refused unless you add `--real-model`, which would
+- Run the smoke with `INTERPLAB_TEST=1` and the real-data variables unset, in a clean work folder. It runs offline, so
+  fetch the tiny test model once first: `python -m interplab.doctor --fetch-tiny`.
+- `--backend local` or `pool-local` without `INTERPLAB_TEST=1` is refused unless you add `--real-model`, which would
   download the study's real model to this machine.
-- A run under `STUDYGATE_TEST=1` is marked a test run. A real run on top of it is refused (and the reverse) until
-  `python -m studygate.exp clear-test studies/<id>/study.json` moves the test run aside. A test run's RESULTS.md says so.
+- A run under `INTERPLAB_TEST=1` is marked a test run. A real run on top of it is refused (and the reverse) until
+  `python -m interplab.exp clear-test studies/<id>/study.json` moves the test run aside. A test run's RESULTS.md says so.
 - `smoke` runs one unit of each GPU op from the first wave through the real host code (`pool-local`). It does not try
   an op that first appears in a later wave, so check those by hand. The in-process run skips the host's result writer,
   and a paid GPU was once lost to that. Do not skip the pool-local pass: a run on a rented GPU refuses a receipt from
   `smoke --no-pool-local`.
 - `run` refuses without a passing smoke receipt that matches the spec and the code (`study.py`, op files). Changing either makes the old receipt stale.
-- Estimate cost from earlier receipts (`studygate/exp/costing.py` and a past `pool_receipt.json`). Setup takes
-  A boot took 6.8 to 17.4 minutes in measured runs (plan with 25) and setup 2 to 4 more (`studygate/exp/receipts.json`).
+- Estimate cost from earlier receipts (`interplab/exp/costing.py` and a past `pool_receipt.json`). Setup takes
+  A boot took 6.8 to 17.4 minutes in measured runs (plan with 25) and setup 2 to 4 more (`interplab/exp/receipts.json`).
 - Review any helper's diff and rerun the smoke yourself.
 
 ## 3. Amend the plan before launch
@@ -74,19 +74,19 @@ To run several studies one after another, use one command (each link is checked 
 first bar not met, unless `--keep-going`). Without `--keep-warm N` each link boots its own GPU; with it the links share one:
 
 ```
-python -m studygate.exp chain studies/<a>/study.json studies/<b>/study.json --backend lambda --experimental --allow-launch --wait-capacity 180 --keep-warm 30
+python -m interplab.exp chain studies/<a>/study.json studies/<b>/study.json --backend lambda --experimental --allow-launch --wait-capacity 180 --keep-warm 30
 ```
 
 With `--hf-sync PREFIX` (and `HF_TOKEN` and a results dataset set), a run uploads units as they land and deletes
 verified large files; without the flag nothing is uploaded and results stay on disk. `run` refuses a launch whose estimated output will not fit,
-when the study gives an output estimate. If the disk is tight anyway: `python -m studygate.exp hf-sync SPEC --evict-now`. When the
-study ends and nothing is queued within 30 minutes of a `--keep-warm` run, run `python -m studygate.exp warm release --all`.
+when the study gives an output estimate. If the disk is tight anyway: `python -m interplab.exp hf-sync SPEC --evict-now`. When the
+study ends and nothing is queued within 30 minutes of a `--keep-warm` run, run `python -m interplab.exp warm release --all`.
 
 ## 5. Analyze
 
 ```
-python -m studygate.exp analyze studies/<id>/study.json    # writes results/analysis.json
-python -m studygate.exp report  studies/<id>/study.json    # RESULTS.md skeleton, "Short answer" first
+python -m interplab.exp analyze studies/<id>/study.json    # writes results/analysis.json
+python -m interplab.exp report  studies/<id>/study.json    # RESULTS.md skeleton, "Short answer" first
 ```
 
 - Decide with the pre-registered primary measure, the bar and the stop rule, literally. A result between the bars goes
@@ -111,7 +111,7 @@ Fill `studies/<id>/RESULTS.md`:
 ```
 
 Keep small files in git (`results/analysis.json`, `receipts/`). Raw outputs stay in `runs/exp/<id>/` and go to the
-private dataset (`python -m studygate.infra.hf_store upload-dir LOCAL_DIR PREFIX`).
+private dataset (`python -m interplab.infra.hf_store upload-dir LOCAL_DIR PREFIX`).
 
 ## 7. Close
 
@@ -119,7 +119,7 @@ private dataset (`python -m studygate.infra.hf_store upload-dir LOCAL_DIR PREFIX
   study, `warm release` prints the machine's bill, and `report` says what to settle for the study that started the
   machine. That study carries the boot, idle and close time.
 - Confirm termination and that no instance of yours is running:
-  `python -m studygate.infra.gpu_access --out runs/access.json` should print the state `no_instances`. It exits 1 in
+  `python -m interplab.infra.gpu_access --out runs/access.json` should print the state `no_instances`. It exits 1 in
   that case too, so read the state, not the exit code. If it prints `select_instance`, open `runs/access.json`: every
   listed instance should have the provider status `terminated`.
 - Add the learnings entry ([record-learning](../record-learning/SKILL.md)).

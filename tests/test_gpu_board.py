@@ -1,9 +1,9 @@
-"""The shared GPU board and the warm-host hand-off (studygate/infra/gpu_board.py, gpu_handoff.py): CPU only.
+"""The shared GPU board and the warm-host hand-off (interplab/infra/gpu_board.py, gpu_handoff.py): CPU only.
 
 The board remote is a local bare git repo, the Lambda API is mocked, and hosts are records in temp directories. The
 cases: two claimers racing for the 6th slot, an expired claim, offer and take with a fingerprint match and mismatch,
 the controller order during a hand-over, an offer that expires and releases, a push conflict and its retry, the money
-split, and the opt-in hooks (nothing changes without STUDYGATE_GPU_BOARD).
+split, and the opt-in hooks (nothing changes without INTERPLAB_GPU_BOARD).
 """
 import json
 import os
@@ -13,10 +13,10 @@ import time
 
 import pytest
 
-from studygate.exp import warm as W
-from studygate.infra import gpu_board as GB
-from studygate.infra import gpu_handoff as H
-from studygate.infra import shared_host as SH
+from interplab.exp import warm as W
+from interplab.infra import gpu_board as GB
+from interplab.infra import gpu_handoff as H
+from interplab.infra import shared_host as SH
 
 
 class Clock:
@@ -493,8 +493,8 @@ def test_confirm_fails_when_a_helper_is_down_or_jupyter_is_silent(tmp_path, monk
 def test_nothing_changes_when_the_board_is_switched_off(monkeypatch, tmp_path):
     monkeypatch.setenv(GB.ENV_BOARD, "off")
     assert not GB.enabled() and GB.from_env() is None and GB.board_or_none() is None
-    from studygate.infra import gpu_transport as GT
-    monkeypatch.setattr("studygate.infra.lambda_session.api", lambda *a, **k: {"data": live(3) + [dict(id="t", status="terminated")]})
+    from interplab.infra import gpu_transport as GT
+    monkeypatch.setattr("interplab.infra.lambda_session.api", lambda *a, **k: {"data": live(3) + [dict(id="t", status="terminated")]})
     monkeypatch.setattr(GB, "board_or_none", lambda *a, **k: pytest.fail("the board was touched"))
     assert GT.live_instance_count() == 3
     reg = str(tmp_path / "reg.json")
@@ -519,7 +519,7 @@ def test_from_env_checks_the_slug_and_resolves_origin(monkeypatch, tmp_path, rem
 def test_the_board_is_off_by_default_and_on_when_the_variable_is_set(monkeypatch, tmp_path, remote):
     monkeypatch.delenv(GB.ENV_BOARD, raising=False)
     monkeypatch.delenv(GB.ENV_SESSION, raising=False)
-    monkeypatch.delenv("STUDYGATE_TEST", raising=False)
+    monkeypatch.delenv("INTERPLAB_TEST", raising=False)
     monkeypatch.setenv(GB.ENV_DIR, str(tmp_path / "clone"))
     monkeypatch.setenv(GB.ENV_REMOTE_SESSION, "session_abc")
     monkeypatch.setattr(GB, "origin_url", lambda: pytest.fail("origin was looked up while the board is off"))
@@ -545,8 +545,8 @@ def test_the_board_is_off_by_default_and_on_when_the_variable_is_set(monkeypatch
 
 def test_a_test_run_never_reaches_origin_by_default(monkeypatch):
     monkeypatch.delenv(GB.ENV_BOARD, raising=False)
-    monkeypatch.setenv("STUDYGATE_TEST", "1")
-    monkeypatch.setattr(GB, "origin_url", lambda: pytest.fail("origin was looked up under STUDYGATE_TEST"))
+    monkeypatch.setenv("INTERPLAB_TEST", "1")
+    monkeypatch.setattr(GB, "origin_url", lambda: pytest.fail("origin was looked up under INTERPLAB_TEST"))
     assert not GB.enabled() and GB.from_env() is None
     monkeypatch.setenv(GB.ENV_BOARD, "/some/local/bare")                   # a named board still works in tests
     assert GB.enabled()
@@ -571,8 +571,8 @@ def test_live_instance_count_adds_other_sessions_claims_when_on(monkeypatch, tmp
     monkeypatch.setenv(GB.ENV_BOARD, remote)
     monkeypatch.setenv(GB.ENV_SESSION, "alpha")
     monkeypatch.setenv(GB.ENV_DIR, str(tmp_path / "mine"))
-    monkeypatch.setattr("studygate.infra.lambda_session.api", lambda *a, **k: {"data": live(3)})
-    from studygate.infra import gpu_transport as GT
+    monkeypatch.setattr("interplab.infra.lambda_session.api", lambda *a, **k: {"data": live(3)})
+    from interplab.infra import gpu_transport as GT
     assert GT.live_instance_count() == 4          # 3 live + the other session's launch in flight
 
 
@@ -589,7 +589,7 @@ def test_unregister_drops_the_boards_instance_entry_and_withdraws_the_offer(monk
 
 
 def test_launch_slot_claims_on_the_board_and_records_the_instance(monkeypatch, tmp_path, remote, clock):
-    from studygate.core import launch
+    from interplab.core import launch
     monkeypatch.setenv(GB.ENV_BOARD, remote)
     monkeypatch.setenv(GB.ENV_SESSION, "alpha")
     monkeypatch.setenv(GB.ENV_DIR, str(tmp_path / "clone"))
@@ -626,8 +626,8 @@ def test_status_cli_prints_the_board(monkeypatch, tmp_path, remote, clock, capsy
 
 def test_smoke_two_sessions_race_for_the_sixth_slot_and_hand_over_a_host(tmp_path, monkeypatch, capsys):
     """Separate processes and work dirs, one bare board remote, one mocked Lambda; emulated host (stub model)."""
-    from studygate.infra import smoke_gpu_board
-    monkeypatch.setenv("STUDYGATE_TEST", "1")
+    from interplab.infra import smoke_gpu_board
+    monkeypatch.setenv("INTERPLAB_TEST", "1")
     saved = dict(os.environ)   # the smoke applies the run rules to this process; give the next test its environment back
     try:
         rep = smoke_gpu_board.main(["--work", str(tmp_path / "work")])
@@ -641,10 +641,10 @@ def test_smoke_two_sessions_race_for_the_sixth_slot_and_hand_over_a_host(tmp_pat
 
 
 def test_no_board_flags_exist_and_turn_the_board_off(monkeypatch):
-    from studygate.exp import cli
+    from interplab.exp import cli
     monkeypatch.setenv(GB.ENV_BOARD, "somewhere")
     src = open(cli.__file__).read()
-    assert '"--no-board"' in src and 'os.environ["STUDYGATE_GPU_BOARD"] = "off"' in src
+    assert '"--no-board"' in src and 'os.environ["INTERPLAB_GPU_BOARD"] = "off"' in src
     assert '"--no-board"' in open(os.path.join(os.path.dirname(cli.__file__), "..", "core", "launch.py")).read()
 
 
@@ -655,8 +655,8 @@ import types  # noqa: E402
 
 @pytest.fixture
 def real_files(tmp_path, monkeypatch):
-    """Host files for the fingerprint: the real hashing and the real pins of the config (STUDYGATE_TEST)."""
-    monkeypatch.setenv("STUDYGATE_TEST", "1")
+    """Host files for the fingerprint: the real hashing and the real pins of the config (INTERPLAB_TEST)."""
+    monkeypatch.setenv("INTERPLAB_TEST", "1")
     d = tmp_path / "files"
     d.mkdir()
     out = []
@@ -748,7 +748,7 @@ def test_a_watcher_never_stops_itself_and_leaves_an_unrelated_pid_alone(tmp_path
 
 
 def test_warm_host_leave_posts_the_offer_and_starts_the_watcher_only_with_the_board(monkeypatch, tmp_path, remote, clock):
-    from studygate.exp import compute as CP
+    from interplab.exp import compute as CP
     calls = []
     monkeypatch.setattr(H, "offer_host", lambda board, d, **kw: calls.append(("offer", d)) or dict(offer_id="o1"))
     monkeypatch.setattr(H, "start_watcher", lambda d, until, **kw: calls.append(("watch", d)) or dict(pid=1))
@@ -834,7 +834,7 @@ def test_a_take_that_times_out_withdraws_and_falls_back_to_a_launch(remote, tmp_
 
 
 def test_two_takers_race_for_one_offer_exactly_one_wins_the_other_launches(remote, tmp_path, real_files, monkeypatch):
-    monkeypatch.setenv("STUDYGATE_TEST", "1")
+    monkeypatch.setenv("INTERPLAB_TEST", "1")
     off, host, w, ad, offer = offer_for(remote, tmp_path, time.time, real_files, warm_s=2400)
     stop, out, logs = threading.Event(), {}, []
 
@@ -902,13 +902,13 @@ def test_a_shared_take_that_raises_launches_as_today(tmp_path):
 def test_defaults_are_unchanged_with_the_board_off(tmp_path, monkeypatch):
     from tests.test_gpu_pool import Rig as PoolRig
     monkeypatch.setenv(GB.ENV_BOARD, "off")
-    from studygate.infra import gpu_pool as GP
+    from interplab.infra import gpu_pool as GP
     assert GP.make_shared_take(types.SimpleNamespace(work=str(tmp_path)), None, [], 1.0) is None
     rig = PoolRig(tmp_path, [0], n=6, minutes=1.0)
     rig.run()
     rec = json.load(open(os.path.join(rig.work, "workers", "w01", "worker.json")))
     assert rec["launch_path"] is None and "launch_path" not in json.load(open(os.path.join(rig.work, "receipts", "w01.json")))
-    from studygate.exp import cli
+    from interplab.exp import cli
     monkeypatch.setattr(GB, "board_or_none", lambda *a, **k: pytest.fail("the board was touched"))
     assert cli._board_take(types.SimpleNamespace(), types.SimpleNamespace(backend="lambda"), print) is None
 
@@ -917,7 +917,7 @@ def test_no_shared_take_flag_opts_out_of_the_pool_and_exp_paths(monkeypatch, tmp
     monkeypatch.setenv(GB.ENV_BOARD, remote)
     monkeypatch.setenv(GB.ENV_SESSION, "alpha")
     monkeypatch.setenv(GB.ENV_DIR, str(tmp_path / "clone"))
-    from studygate.exp import cli
+    from interplab.exp import cli
     monkeypatch.setattr(GB, "board_or_none", lambda *a, **k: pytest.fail("the board was touched"))
     assert cli._board_take(types.SimpleNamespace(), types.SimpleNamespace(backend="lambda", no_shared_take=True), print) is None
     assert "--no-shared-take" in open(cli.__file__).read() and "--no-shared-take" in open(GP_FILE).read()
@@ -999,7 +999,7 @@ class FakeJob:
 
 
 def test_ship_code_replaces_changed_files_adds_new_ones_and_verifies_by_reading_back(tmp_path, real_files, monkeypatch):
-    from studygate.host import nm_orders
+    from interplab.host import nm_orders
     host = tiny_host(tmp_path, "ship", clock=Clock())
     job = FakeJob({"nm_study_a.py": b"# the offerer's old copy\n", "nm_old_only.py": b"x"})
     monkeypatch.setattr(SH.SharedHost, "transport", lambda self: job)
@@ -1021,7 +1021,7 @@ def test_ship_code_replaces_changed_files_adds_new_ones_and_verifies_by_reading_
 
 def test_the_host_imports_a_replaced_file_fresh_for_the_next_slot(tmp_path, monkeypatch):
     """The host side of a wide take: a handler file replaced in the job dir is what the next slot imports."""
-    from studygate.host import nm_shared
+    from interplab.host import nm_shared
     d = tmp_path / "job"
     d.mkdir()
     monkeypatch.syspath_prepend(str(d))
@@ -1038,7 +1038,7 @@ def test_the_host_imports_a_replaced_file_fresh_for_the_next_slot(tmp_path, monk
 
 
 def test_every_module_the_host_keeps_between_slots_is_a_core_file_so_it_can_never_be_swapped_stale():
-    from studygate.host import nm_shared
+    from interplab.host import nm_shared
     kept = {n + ".py" for n in nm_shared.KEEP_MODULES}
     assert kept - set(H.CORE_FILES) <= {"job_util.py"}, "a module kept across slots must be in gpu_handoff.CORE_FILES"
     assert "job_util.py" not in {os.path.basename(f) for f in SH.host_job_files()}     # not shipped, so never differs

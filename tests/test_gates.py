@@ -6,10 +6,10 @@ import json
 
 import pytest
 
-from studygate.exp import cli
-from studygate.exp import rules as R
-from studygate.exp.compute import LocalCompute
-from studygate.exp.spec import SpecError, load_spec, spec_hash
+from interplab.exp import cli
+from interplab.exp import rules as R
+from interplab.exp.compute import LocalCompute
+from interplab.exp.spec import SpecError, load_spec, spec_hash
 from tests.test_exp_framework import cpu_doc, exp_for, gpu_doc, ids, make_study
 
 KEYS = {    # each built at run time: no file here holds a key
@@ -63,8 +63,8 @@ def test_run_is_refused_when_the_smoke_receipt_is_for_another_spec_or_a_failed_s
 
 @pytest.fixture
 def clean(tmp_path, monkeypatch):
-    monkeypatch.setenv("STUDYGATE_EXP_RAW", str(tmp_path / "raw"))
-    monkeypatch.setenv("STUDYGATE_TEST", "1")
+    monkeypatch.setenv("INTERPLAB_EXP_RAW", str(tmp_path / "raw"))
+    monkeypatch.setenv("INTERPLAB_TEST", "1")
     return monkeypatch
 
 
@@ -84,11 +84,11 @@ def test_the_run_command_refuses_a_study_whose_worst_case_is_over_its_cap(tmp_pa
 
 @pytest.mark.parametrize("backend", ["local", "pool-local"])
 def test_the_run_command_refuses_a_real_model_on_this_machine_unless_asked(tmp_path, clean, capsys, backend):
-    clean.delenv("STUDYGATE_TEST")
+    clean.delenv("INTERPLAB_TEST")
     spec = with_receipt(tmp_path, gpu_doc(ops=[dict(name="e", op="echo")]))
     assert cli.main(["run", spec, "--backend", backend]) == 1
     out = capsys.readouterr().out
-    assert "refused" in out and "--real-model" in out and "STUDYGATE_TEST=1" in out
+    assert "refused" in out and "--real-model" in out and "INTERPLAB_TEST=1" in out
 
 
 def test_a_changed_bar_needs_amend_and_the_words_are_recorded(tmp_path, clean, capsys):
@@ -113,15 +113,15 @@ def paid(tmp_path, clean):
     """A real (not test) run on the rented-GPU backend that can never launch: no key is set, the ledger and the warm
     registry live in the temp folder, and the checkout lock is not taken."""
     import contextlib
-    clean.delenv("STUDYGATE_TEST")
-    clean.setenv("STUDYGATE_LEDGER", str(tmp_path / "ledger"))
-    clean.setenv("STUDYGATE_EXP_WARM_REGISTRY", str(tmp_path / "warm.json"))
+    clean.delenv("INTERPLAB_TEST")
+    clean.setenv("INTERPLAB_LEDGER", str(tmp_path / "ledger"))
+    clean.setenv("INTERPLAB_EXP_WARM_REGISTRY", str(tmp_path / "warm.json"))
     clean.setattr(cli.live_lock, "hold", lambda study: contextlib.nullcontext())
     return with_receipt(tmp_path, gpu_doc(ops=[dict(name="e", op="echo")]))      # worst case 0.86 USD
 
 
 def test_run_and_chain_refuse_a_rented_gpu_without_a_ledger_reservation(tmp_path, paid, capsys):
-    from studygate.ledger import api as LG
+    from interplab.ledger import api as LG
     launch = ["--backend", "lambda", "--experimental", "--allow-launch", "--wait-capacity", "5"]
     assert cli.main(["run", paid, *launch]) == 1
     assert "refused" in capsys.readouterr().out
@@ -136,7 +136,7 @@ def test_run_and_chain_refuse_a_rented_gpu_without_a_ledger_reservation(tmp_path
 
 
 def test_run_refuses_a_rented_gpu_without_the_approval_flag_or_a_capacity_wait(tmp_path, paid, capsys):
-    from studygate.ledger import api as LG
+    from interplab.ledger import api as LG
     LG.init("100", root=tmp_path / "ledger")
     LG.reserve("demo", "0.86", root=tmp_path / "ledger")
     for flags, word in ((["--wait-capacity", "5"], "--allow-launch"), (["--allow-launch"], "--wait-capacity"),
@@ -206,8 +206,8 @@ def test_money_numbers_that_are_not_real_amounts_are_refused(tmp_path, change, n
 
 
 def test_the_ledger_gate_refuses_a_worst_case_that_is_not_an_amount(tmp_path, monkeypatch):
-    from studygate.ledger import api as LG, gate
-    monkeypatch.setenv("STUDYGATE_LEDGER", str(tmp_path / "ledger"))
+    from interplab.ledger import api as LG, gate
+    monkeypatch.setenv("INTERPLAB_LEDGER", str(tmp_path / "ledger"))
     LG.init("100", root=tmp_path / "ledger")
     LG.reserve("x", "1.00", root=tmp_path / "ledger")
     assert gate.reservation_problem("x", 1.0) is None and gate.reservation_problem("x", 0.0) is None
@@ -231,7 +231,7 @@ def test_a_number_option_refuses_what_is_not_an_amount(tmp_path, clean, capsys, 
     """Python reads "nan" and "inf" as numbers, and every comparison with NaN is false: `--max-usd nan` once passed an
     over-the-cap check and `--wait-capacity nan` passed "above 0". Each number option now refuses them when it is read,
     on the study command and on the lower-level ones."""
-    from studygate.common.cliargs import amount
+    from interplab.common.cliargs import amount
     import argparse
     with pytest.raises(argparse.ArgumentTypeError):
         amount(bad)
@@ -250,14 +250,14 @@ def test_a_number_option_refuses_what_is_not_an_amount(tmp_path, clean, capsys, 
 @pytest.mark.parametrize("bad", NOT_AMOUNTS)
 def test_the_pool_and_the_controller_refuse_a_bound_that_is_not_an_amount(tmp_path, capsys, bad):
     """`gpu_pool set-max-usd inf` once removed a running pool's money bound, and `--max-usd nan` gave a pool none."""
-    from studygate.infra import attach_controller, gpu_pool
+    from interplab.infra import attach_controller, gpu_pool
     work = tmp_path / "work"
     work.mkdir()
     with pytest.raises(SystemExit) as e:
         gpu_pool.main(["set-max-usd", "--work", str(work), "--", bad])
     assert e.value.code == 2 and not (work / "max_usd.json").exists()
     with pytest.raises(SystemExit) as e:
-        gpu_pool.main(["run", "--work", str(work), "--adapter", "studygate.infra.gpu_pool_toy:ToyAdapter", "--max-gpus", "1",
+        gpu_pool.main(["run", "--work", str(work), "--adapter", "interplab.infra.gpu_pool_toy:ToyAdapter", "--max-gpus", "1",
                        "--max-usd=" + bad, "--max-minutes", "30", "--backend", "local"])
     assert e.value.code == 2
     import sys
@@ -274,7 +274,7 @@ def test_the_pool_and_the_controller_refuse_a_bound_that_is_not_an_amount(tmp_pa
 def test_chain_refuses_a_missing_launch_flag_before_any_link_runs(tmp_path, paid, capsys):
     """The pipeline's up-front pass once left the launch flags to the first GPU link's own start, so a chain whose
     first link needs no GPU could run that link and only then be refused."""
-    from studygate.ledger import api as LG
+    from interplab.ledger import api as LG
     LG.init("100", root=tmp_path / "ledger")
     LG.reserve("demo", "0.86", root=tmp_path / "ledger")
     for flags, word in ((["--wait-capacity", "5"], "--allow-launch"), (["--allow-launch"], "--wait-capacity")):
@@ -287,7 +287,7 @@ def test_chain_refuses_a_missing_launch_flag_before_any_link_runs(tmp_path, paid
 def test_chain_refuses_a_rented_gpu_without_the_provider_key_before_any_link_runs(tmp_path, paid, capsys):
     """With the flags and the reservation in place, a missing provider key was only found when the first GPU link
     tried to launch, after earlier links had run. The up-front pass names it now, and never prints a key."""
-    from studygate.ledger import api as LG
+    from interplab.ledger import api as LG
     LG.init("100", root=tmp_path / "ledger")
     LG.reserve("demo", "0.86", root=tmp_path / "ledger")
     assert cli.main(["chain", paid, "--backend", "lambda", "--experimental", "--allow-launch", "--wait-capacity", "5"]) == 1
@@ -297,8 +297,8 @@ def test_chain_refuses_a_rented_gpu_without_the_provider_key_before_any_link_run
 
 
 def host_key_shapes():
-    from studygate.common.hostcfg import HOST_CONFIG
-    from studygate.host import nm_config
+    from interplab.common.hostcfg import HOST_CONFIG
+    from interplab.host import nm_config
     return nm_config.load(HOST_CONFIG, test=False)["host.key_patterns"]
 
 
@@ -306,14 +306,14 @@ def host_key_shapes():
 def test_the_launch_check_knows_every_key_shape_the_spec_check_knows(kind):
     """One list of shapes in two places (the spec check and the host config): a shape added to one must reach the
     other, or a key the spec check would refuse could ride to a host in a job file, a command or an upload."""
-    from studygate.infra import gpu_session
+    from interplab.infra import gpu_session
     got = gpu_session.text_key_problems("--setup", "export X=" + KEYS[kind] + " && run", host_key_shapes(), [], {})
     assert got and all(KEYS[kind] not in line for line in got), kind
 
 
 def test_the_launch_check_leaves_ordinary_text_and_its_own_config_alone(tmp_path):
-    from studygate.common.hostcfg import HOST_CONFIG
-    from studygate.infra import gpu_session
+    from interplab.common.hostcfg import HOST_CONFIG
+    from interplab.infra import gpu_session
     shapes = host_key_shapes()
     for text in HARMLESS:
         assert gpu_session.text_key_problems("--run", text, shapes, [], {}) == [], text

@@ -19,7 +19,7 @@
 **Stop rule.** What counts as a clean negative, and what is skipped then.
 
 **Cost.** Expected <USD>; worst case <USD> (GPU type, hourly price, `max_minutes`, judge and API caps). Cap <USD>.
-Ledger headroom now: <USD> (`python -m studygate.ledger total`).
+Ledger headroom now: <USD> (`python -m interplab.ledger total`).
 
 **Needs that must exist first.** Ops, graders, loaders, data. Anything missing is built and costed first.
 

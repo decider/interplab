@@ -12,10 +12,10 @@ Two pieces make the op:
 """
 import os
 
-from studygate.common import stats
-from studygate.common.seeds import rng
-from studygate.exp.experiment import Experiment
-from studygate.exp.ops import OpSpec, register_op
+from interplab.common import stats
+from interplab.common.seeds import rng
+from interplab.exp.experiment import Experiment
+from interplab.exp.ops import OpSpec, register_op
 
 register_op(OpSpec("surprisal", about="mean negative log-likelihood per token of each text (surprisal_ops.py)",
                    accepts=("texts",), requires=("texts",),

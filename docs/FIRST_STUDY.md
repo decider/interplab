@@ -13,7 +13,7 @@ A paid run uses the same steps plus a ledger reservation and the user's approval
 Run every command from the kit root. First check the setup, and fetch the tiny test model once (a few MB, no account):
 
 ```
-python -m studygate.doctor --fetch-tiny
+python -m interplab.doctor --fetch-tiny
 ```
 ```
   ok      tiny test model trl-internal-testing/tiny-Qwen3ForCausalLM in the local cache
@@ -25,10 +25,10 @@ python -m studygate.doctor --fetch-tiny
 The smoke test runs offline, so it needs that model in the cache. Then switch on the free-run setting:
 
 ```
-export STUDYGATE_TEST=1
+export INTERPLAB_TEST=1
 ```
 
-`STUDYGATE_TEST=1` means the tiny test model, emulated hosts and mock API replies. Leave it unset only for a real run.
+`INTERPLAB_TEST=1` means the tiny test model, emulated hosts and mock API replies. Leave it unset only for a real run.
 
 ## 1. Run the demo and read the lesson
 
@@ -38,11 +38,11 @@ positions): 12 units a wave, 24 in all. The neuron is picked on the fit texts on
 `heldout_auc`, scores that neuron on the held-out texts it never saw. The bar is `>= 0.9`.
 
 ```
-python -m studygate.exp validate studies/exp_demo/study.json
-python -m studygate.exp smoke studies/exp_demo/study.json
-python -m studygate.exp run studies/exp_demo/study.json --backend local
-python -m studygate.exp analyze studies/exp_demo/study.json
-python -m studygate.exp report studies/exp_demo/study.json
+python -m interplab.exp validate studies/exp_demo/study.json
+python -m interplab.exp smoke studies/exp_demo/study.json
+python -m interplab.exp run studies/exp_demo/study.json --backend local
+python -m interplab.exp analyze studies/exp_demo/study.json
+python -m interplab.exp report studies/exp_demo/study.json
 ```
 
 The smoke run takes about 25 seconds and sends 4 units (2 an arm); the run takes about 6 seconds (on 4 cores). `analyze` prints a JSON file; among its lines are:
@@ -63,7 +63,7 @@ model, so the numbers say nothing about language; they show how a not-met bar is
 `report` wrote `studies/exp_demo/RESULTS.md`. A test run says so near the top:
 
 ```
-**This is a test run** (STUDYGATE_TEST=1: the tiny test model and mock API replies). The numbers check the plumbing.
+**This is a test run** (INTERPLAB_TEST=1: the tiny test model and mock API replies). The numbers check the plumbing.
 They are not results.
 ```
 
@@ -105,7 +105,7 @@ arm. A control arm is good practice. (The optional `detection` rule pack, off by
 ## 4. Validate (and watch one rule fail on purpose)
 
 ```
-python -m studygate.exp validate studies/my_first/study.json
+python -m interplab.exp validate studies/my_first/study.json
 ```
 ```
 studies/my_first/study.json: 0 error(s), 0 warning(s)
@@ -133,7 +133,7 @@ prints every problem at once, so use it often.
 ## 5. Smoke
 
 ```
-python -m studygate.exp smoke studies/my_first/study.json
+python -m interplab.exp smoke studies/my_first/study.json
 ```
 
 It runs the first units on the CPU, then sends one unit of each GPU operation found in those units through the real
@@ -157,7 +157,7 @@ refused: the study cannot run yet
 ## 6. Cost
 
 ```
-python -m studygate.exp cost studies/my_first/study.json
+python -m interplab.exp cost studies/my_first/study.json
 ```
 ```
 { "gpu_usd": 1.29, "gpu": "60 min x 1.29 USD/h x 1 GPUs", "api_usd": 0.0, "worst_case_usd": 1.29,
@@ -170,7 +170,7 @@ GPUs, plus the caps on API calls. It is a bound, not a forecast. The exit code i
 ## 7. Run on the CPU
 
 ```
-python -m studygate.exp run studies/my_first/study.json --backend local
+python -m interplab.exp run studies/my_first/study.json --backend local
 ```
 ```
 wave 0: 8 of 8 units to run
@@ -200,14 +200,14 @@ This took under 15 seconds. Four things to know:
 - Raw outputs went to `runs/exp/my_first/` (ignored by git). The small record went beside the spec:
   `lock.json`, `receipts/costs.jsonl`, `results/`.
 
-`--backend local` on a spec without `STUDYGATE_TEST=1` is refused unless you pass `--real-model`, because it would download
+`--backend local` on a spec without `INTERPLAB_TEST=1` is refused unless you pass `--real-model`, because it would download
 the study's real model (for the demo, `Qwen/Qwen3-4B`) to this machine and run it on the CPU. You almost never want that.
 
 ## 8. Analyze and report
 
 ```
-python -m studygate.exp analyze studies/my_first/study.json
-python -m studygate.exp report studies/my_first/study.json
+python -m interplab.exp analyze studies/my_first/study.json
+python -m interplab.exp report studies/my_first/study.json
 ```
 
 `analyze` runs your `analyze` method and writes `studies/my_first/results/analysis.json`. Ours included:
@@ -230,7 +230,7 @@ Test runs and real runs are kept apart. A real run on top of a test run is refus
 model's results as done. A test run on top of a real run is refused too. When the rehearsal is done, move it aside:
 
 ```
-python -m studygate.exp clear-test studies/my_first/study.json
+python -m interplab.exp clear-test studies/my_first/study.json
 ```
 ```
 the test run was moved to runs/exp/my_first.test-20261128T142422Z; the smoke receipt stays
@@ -241,9 +241,9 @@ real run needs no second smoke unless you edit the spec. What happens if you for
 
 ```
 refused: the study cannot run yet
-  [error] run_mode: this study already holds a test run (STUDYGATE_TEST=1: the tiny test model and mock API replies).
+  [error] run_mode: this study already holds a test run (INTERPLAB_TEST=1: the tiny test model and mock API replies).
   A real run would count those units as done and analyze test data. Move the test run aside first:
-  python -m studygate.exp clear-test studies/exp_demo/study.json
+  python -m interplab.exp clear-test studies/exp_demo/study.json
 ```
 
 Write one entry in `learnings/` (see [record-learning](../skills/record-learning/SKILL.md)), nulls included.
@@ -261,9 +261,9 @@ surprising to the model than the sentence as written? It has three pieces:
 `validate` checks the host file the way the launch does, so a broken op file shows up before any money:
 
 ```
-python -m studygate.exp validate studies/surprisal_demo/study.json
-python -m studygate.exp smoke studies/surprisal_demo/study.json
-python -m studygate.exp cost studies/surprisal_demo/study.json
+python -m interplab.exp validate studies/surprisal_demo/study.json
+python -m interplab.exp smoke studies/surprisal_demo/study.json
+python -m interplab.exp cost studies/surprisal_demo/study.json
 ```
 ```
 studies/surprisal_demo/study.json: 0 error(s), 0 warning(s)
@@ -285,9 +285,9 @@ model's answers are? It shows a generation cap (`max_new_tokens`), the `cut_at_c
 the tiny model writes a full 600-token reply for each of its 4 units:
 
 ```
-python -m studygate.exp validate studies/length_demo/study.json
-python -m studygate.exp smoke studies/length_demo/study.json
-python -m studygate.exp cost studies/length_demo/study.json
+python -m interplab.exp validate studies/length_demo/study.json
+python -m interplab.exp smoke studies/length_demo/study.json
+python -m interplab.exp cost studies/length_demo/study.json
 ```
 ```
 studies/length_demo/study.json: 0 error(s), 0 warning(s)
@@ -298,7 +298,7 @@ studies/length_demo/study.json: 0 error(s), 0 warning(s)
 
 The full `--backend local` run of this one stops itself on the tiny model, and it is worth seeing once. The tiny
 model writes to the 600-token cap every time, so the `cut_at_cap_share` health check fires after 12 units and cancels
-the run (exit code 2, after about 2 minutes on 4 cores). That is the check doing its job. The smoke is the free check. The judge needs `STUDYGATE_ANTHROPIC_KEY`; under `STUDYGATE_TEST=1` it gets mock replies.
+the run (exit code 2, after about 2 minutes on 4 cores). That is the check doing its job. The smoke is the free check. The judge needs `INTERPLAB_ANTHROPIC_KEY`; under `INTERPLAB_TEST=1` it gets mock replies.
 A judge is direct API calls under a cap, with a reply cache, so a restart repeats no paid call. The kit's first paid
 run gave 1.0 with 45 judge calls costing 0.0039 USD.
 
@@ -308,7 +308,7 @@ run gave 1.0 with 45 judge calls costing 0.0039 USD.
 did not pass (bar not met, bar not decided, cancelled, refused or error):
 
 ```
-python -m studygate.exp chain studies/exp_demo/study.json studies/surprisal_demo/study.json --backend local
+python -m interplab.exp chain studies/exp_demo/study.json studies/surprisal_demo/study.json --backend local
 ```
 ```
 chain: link 1 bar_not_met (heldout_auc = 0.6111111111111112; bar >= 0.9)
@@ -339,11 +339,11 @@ list, which returns plain log-probability margins, so nothing is generated and t
 is a free check in `analyze`. The whole path is free:
 
 ```
-python -m studygate.exp validate studies/answer_demo/study.json
-python -m studygate.exp smoke studies/answer_demo/study.json
-python -m studygate.exp run studies/answer_demo/study.json --backend local
-python -m studygate.exp analyze studies/answer_demo/study.json
-python -m studygate.exp report studies/answer_demo/study.json
+python -m interplab.exp validate studies/answer_demo/study.json
+python -m interplab.exp smoke studies/answer_demo/study.json
+python -m interplab.exp run studies/answer_demo/study.json --backend local
+python -m interplab.exp analyze studies/answer_demo/study.json
+python -m interplab.exp report studies/answer_demo/study.json
 ```
 
 On the tiny test model the hit rate is near chance (we saw 0.58 hinted and 0.50 plain over 24 prompts) and the bar of
@@ -366,15 +366,15 @@ on its own: the user says so, in words, in the same session.
 3. **Set generation caps from a pilot.** Any step that generates text needs `max_new_tokens`, at about twice the
    longest message seen in a pilot, thinking included.
 4. **Set the accounts** ([ACCOUNTS.md](ACCOUNTS.md)): `LAMBDA_CLOUD_API`, an SSH key on the account, `HF_TOKEN` and
-   `STUDYGATE_HF_DATASET`, and `STUDYGATE_ANTHROPIC_KEY` only if a grader uses a model. `python -m studygate.doctor`
-   shows which are set (names only), and `python -m studygate.infra.gpu_access --out runs/access.json` checks the GPU
+   `INTERPLAB_HF_DATASET`, and `INTERPLAB_ANTHROPIC_KEY` only if a grader uses a model. `python -m interplab.doctor`
+   shows which are set (names only), and `python -m interplab.infra.gpu_access --out runs/access.json` checks the GPU
    account without spending.
 5. **Clear the test run** (section 9), so the real run starts clean.
 6. **Reserve the worst case in the ledger.** The steps, with your own numbers:
 
    ```
-   python -m studygate.ledger init --ceiling <USD>                    # once, the project's total limit
-   python -m studygate.ledger reserve --step my_first --usd <worst case>
+   python -m interplab.ledger init --ceiling <USD>                    # once, the project's total limit
+   python -m interplab.ledger reserve --step my_first --usd <worst case>
    ```
 
    `reserve` refuses if settled spend plus money in flight plus this amount would pass the ceiling. A paid `run` or
@@ -384,7 +384,7 @@ on its own: the user says so, in words, in the same session.
 7. **Launch with a capacity wait and the user's approval:**
 
    ```
-   python -m studygate.exp run studies/my_first/study.json --backend lambda --experimental --allow-launch --wait-capacity 30
+   python -m interplab.exp run studies/my_first/study.json --backend lambda --experimental --allow-launch --wait-capacity 30
    ```
 
    `--experimental` (paid routes are experimental: read [LIMITS.md](LIMITS.md)), `--allow-launch` and
@@ -394,13 +394,13 @@ on its own: the user says so, in words, in the same session.
    upload to your private dataset as units land. The GPU closes when the run ends unless you add `--keep-warm MINUTES`. Without the ledger reservation you would see:
 
    ```
-   refused: the budget ledger is not ready (no ledger at .../ledger: run `python -m studygate.ledger init --ceiling USD`
-   first). ... then reserve this run: python -m studygate.ledger reserve --step my_first --usd 1.29
+   refused: the budget ledger is not ready (no ledger at .../ledger: run `python -m interplab.ledger init --ceiling USD`
+   first). ... then reserve this run: python -m interplab.ledger reserve --step my_first --usd 1.29
    ```
-8. **Watch early.** `python -m studygate.exp watch studies/my_first/study.json` shows progress and health. Look at the first
+8. **Watch early.** `python -m interplab.exp watch studies/my_first/study.json` shows progress and health. Look at the first
    results within about 10 minutes; cancel if runs are cut at a cap, outputs are empty or rates look odd. Wait
    in blocks of five minutes at most; no progress for ten minutes is a stall.
-9. **Close everything.** `python -m studygate.exp warm status`, then `python -m studygate.exp warm release --all` when
+9. **Close everything.** `python -m interplab.exp warm status`, then `python -m interplab.exp warm release --all` when
    nothing is queued; it prints the host's bill. Check the provider's page or the instance list to confirm that nothing
    of yours is still running. If the machine that launched the GPU restarts or loses power, nothing stops the instance:
    run these checks at once ([GPU.md](GPU.md)).
@@ -410,7 +410,7 @@ on its own: the user says so, in words, in the same session.
     says what to settle for the study that started the machine:
 
     ```
-    python -m studygate.ledger settle --step my_first --usd <actual>
+    python -m interplab.ledger settle --step my_first --usd <actual>
     ```
 
     A receipt's cost is an upper bound from minutes and the hourly price. The provider's invoice is the bill. Then write

@@ -1,12 +1,12 @@
-"""No-network cases for the cost-cap controller (studygate/infra/attach_controller.py): booting host, a session closed
+"""No-network cases for the cost-cap controller (interplab/infra/attach_controller.py): booting host, a session closed
 by another writer, and the cap deadline on a live host."""
 import json
 import sys
 
 import pytest
 
-from studygate.infra import attach_controller as ac
-from studygate.infra import lambda_session as ls
+from interplab.infra import attach_controller as ac
+from interplab.infra import lambda_session as ls
 
 IID = "i-ctl"
 START = 1000.0
@@ -24,7 +24,7 @@ class Host:
         self.jgets = []
         self.polls = 0
         self.step = step
-        ls.Session(self.state).update(name="studygate-x", type="gpu", hourly_usd=3.0, launch_requested_unix=START,
+        ls.Session(self.state).update(name="interplab-x", type="gpu", hourly_usd=3.0, launch_requested_unix=START,
                                       deadline_unix=START + 3600, termination_verified=False, instance_id=IID)
         monkeypatch.setattr(ls, "api", self.api)
         monkeypatch.setattr(ac.time, "time", lambda: self.now)

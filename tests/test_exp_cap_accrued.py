@@ -1,7 +1,7 @@
 """The running cost cap compares money actually spent, not the pool's worst case."""
 from types import SimpleNamespace
 
-from studygate.exp.compute import PoolCompute
+from interplab.exp.compute import PoolCompute
 
 
 class FakePool:

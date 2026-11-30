@@ -1,20 +1,20 @@
 """Experiment's API caller and the ledger gate of a paid run: ``default_caller`` (None without an API cap, a capped
 Caller with one), a smoke run of a study with an LLM judge (the mock answers, no real call), and
-``studygate.exp.cli.ledger_problem`` (when a run on a rented GPU may start, as far as the budget ledger goes)."""
+``interplab.exp.cli.ledger_problem`` (when a run on a rented GPU may start, as far as the budget ledger goes)."""
 import json
 import os
 
 import pytest
 
-from studygate.common import llm as CL
-from studygate.exp import cli
-from studygate.exp.evaluators import make_evaluator
-from studygate.exp.experiment import load_experiment
-from studygate.exp.spec import load_spec
-from studygate.ledger import api as LG
+from interplab.common import llm as CL
+from interplab.exp import cli
+from interplab.exp.evaluators import make_evaluator
+from interplab.exp.experiment import load_experiment
+from interplab.exp.spec import load_spec
+from interplab.ledger import api as LG
 
 STUDY_PY = '''
-from studygate.exp.experiment import Experiment
+from interplab.exp.experiment import Experiment
 
 
 class Study(Experiment):
@@ -92,7 +92,7 @@ def test_a_caller_given_to_the_study_is_used_as_it_is(tmp_path):
 
 
 def test_test_mode_gives_the_smoke_mock_never_the_real_caller(tmp_path, monkeypatch):
-    monkeypatch.setenv("STUDYGATE_TEST", "1")
+    monkeypatch.setenv("INTERPLAB_TEST", "1")
     monkeypatch.setattr(CL, "real_client", lambda *a, **k: pytest.fail("a real client was made"))
     exp = exp_for(tmp_path, doc())
     c = exp.api_caller()
@@ -102,15 +102,15 @@ def test_test_mode_gives_the_smoke_mock_never_the_real_caller(tmp_path, monkeypa
 def test_a_study_with_an_api_cap_needs_the_judge_key_before_a_real_run(tmp_path, monkeypatch):
     exp = exp_for(tmp_path, doc())
     msgs = [str(p) for p in exp.api_key_problems()]
-    assert len(msgs) == 1 and "STUDYGATE_ANTHROPIC_KEY" in msgs[0]
-    monkeypatch.setenv("STUDYGATE_ANTHROPIC_KEY", "fake-key-for-the-test")
+    assert len(msgs) == 1 and "INTERPLAB_ANTHROPIC_KEY" in msgs[0]
+    monkeypatch.setenv("INTERPLAB_ANTHROPIC_KEY", "fake-key-for-the-test")
     assert exp.api_key_problems() == []
     assert exp_for(tmp_path, no_judge(doc()), "nocap").api_key_problems() == []
 
 
 # ------------------------------------------------------------------------------------------------ smoke with a judge
 def test_smoke_of_a_study_with_an_llm_judge_makes_no_real_call(tmp_path, monkeypatch):
-    monkeypatch.delenv("STUDYGATE_ANTHROPIC_KEY", raising=False)
+    monkeypatch.delenv("INTERPLAB_ANTHROPIC_KEY", raising=False)
     monkeypatch.setattr(CL, "real_client", lambda *a, **k: pytest.fail("a real client was made"))
     exp = exp_for(tmp_path, doc())
     exp.default_caller = lambda: pytest.fail("the smoke run asked for the paid caller")
@@ -138,7 +138,7 @@ def test_smoke_judge_grades_come_from_the_mock_reply(tmp_path):
 @pytest.fixture
 def ledger(tmp_path, monkeypatch):
     root = tmp_path / "ledger"
-    monkeypatch.setenv("STUDYGATE_LEDGER", str(root))
+    monkeypatch.setenv("INTERPLAB_LEDGER", str(root))
     return root
 
 
@@ -164,7 +164,7 @@ def test_a_lambda_run_with_no_ledger_gets_a_message_that_says_how_to_start_one(t
     spec = lambda_spec(tmp_path)
     msg = cli.ledger_problem(spec, "lambda")
     assert msg and "ledger is not ready" in msg
-    assert "python -m studygate.ledger init --ceiling" in msg and "--step ledger_demo" in msg
+    assert "python -m interplab.ledger init --ceiling" in msg and "--step ledger_demo" in msg
 
 
 def test_a_reservation_below_the_worst_case_names_the_amounts(tmp_path, ledger):
@@ -206,12 +206,12 @@ def test_skip_turns_the_ledger_check_off(tmp_path, ledger):
 
 def interactive_stops_at(tmp_path, monkeypatch, capsys, *flags):
     """Run ``interactive`` up to the point where it would make its compute; return (how far it got, what it printed)."""
-    from studygate.exp import compute
+    from interplab.exp import compute
 
     def reached(*a, **k):
         raise RuntimeError("past the gates")
     monkeypatch.setattr(compute, "make_compute", reached)
-    monkeypatch.setenv("STUDYGATE_EXP_RAW", str(tmp_path / "raw"))
+    monkeypatch.setenv("INTERPLAB_EXP_RAW", str(tmp_path / "raw"))
     path = str(tmp_path / "studies" / "ledger_demo" / "study.json")
     argv = ["interactive", path, "--max-usd", "1.5", "--max-minutes", "5", *flags]
     try:
@@ -226,7 +226,7 @@ def test_interactive_refuses_a_paid_backend_and_honours_real_model(tmp_path, led
     holds; a run on this machine needs the test switch or ``--real-model``. The old paid flags still parse and do
     nothing (so old command lines get the refusal text, not an argparse error); ``--experimental`` is gone."""
     lambda_spec(tmp_path)                                                       # writes studies/ledger_demo/
-    monkeypatch.delenv("STUDYGATE_TEST", raising=False)
+    monkeypatch.delenv("INTERPLAB_TEST", raising=False)
     got, out = interactive_stops_at(tmp_path, monkeypatch, capsys, "--backend", "lambda")
     assert got == 1 and "never starts a paid run" in out
     LG.init("100", root=ledger)
@@ -270,7 +270,7 @@ def test_the_report_says_how_many_units_a_grader_left_without_a_score(tmp_path):
     results page must say so (the kit's second paid run had 47 of 48 answers scored and the page was silent)."""
     client = CL.MockClient(reply={"score": 4, "reason": "fine"})
     mine = CL.Caller(str(tmp_path / "calls.jsonl"), 1.0, client=client)
-    from studygate.exp.compute import ApiCompute, LocalCompute
+    from interplab.exp.compute import ApiCompute, LocalCompute
     exp = exp_for(tmp_path, doc(), caller=mine)
     exp.smoke()
     exp.run(LocalCompute(api=ApiCompute(mine)))

@@ -1,4 +1,4 @@
-"""The backends (studygate/infra/backends.py) without launching anything: no network, no cloud call, no spend.
+"""The backends (interplab/infra/backends.py) without launching anything: no network, no cloud call, no spend.
 
 ``subprocess.run`` and ``subprocess.Popen`` are replaced, so the launch command and the cost-cap controller's command are
 read, never run. The pre-launch check reads no network either: ``repo_info`` answers "public" for every repo."""
@@ -9,10 +9,10 @@ import time
 
 import pytest
 
-from studygate.host import nm_orders
-from studygate.infra import backends, gpu_session
-from studygate.infra.backends import LambdaWaitBackend, LaunchRefused, LocalBackend
-from studygate.smoke import common
+from interplab.host import nm_orders
+from interplab.infra import backends, gpu_session
+from interplab.infra.backends import LambdaWaitBackend, LaunchRefused, LocalBackend
+from interplab.smoke import common
 
 ECHO = os.path.join(os.path.dirname(__file__), "fixtures", "transport_echo", "nm_echo.py")
 HOURLY = 3.29
@@ -46,7 +46,7 @@ def rec(monkeypatch):
     r = Recorder()
     monkeypatch.setattr(subprocess, "run", r.run)
     monkeypatch.setattr(subprocess, "Popen", r.popen)
-    monkeypatch.delenv("STUDYGATE_LAUNCH_TYPES", raising=False)
+    monkeypatch.delenv("INTERPLAB_LAUNCH_TYPES", raising=False)
     return r
 
 
@@ -68,13 +68,13 @@ def test_launch_carries_the_costed_price_as_its_ceiling_by_default(tmp_path, rec
     assert be.max_hourly_usd == HOURLY
     session = be.open("gpu_phase-20261106T000000-abcd", 60)
     (cmd,) = rec.runs
-    assert cmd[1:6] == ["-m", "studygate.core.launch", "start", "--allow-launch", "--experimental"]
+    assert cmd[1:6] == ["-m", "interplab.core.launch", "start", "--allow-launch", "--experimental"]
     assert float(value_after(cmd, "--max-hourly-usd")) == HOURLY
     assert value_after(cmd, "--wait-capacity") == "180" and value_after(cmd, "--max-minutes") == "60"
     assert value_after(cmd, "--session") == session.dir
     # the cost-cap controller watches the same session: the session's hard limit at the costed price
     (ctl,) = rec.popens
-    assert "studygate.infra.attach_controller" in ctl and ctl[ctl.index("--max-usd") + 1] == f"{60 / 60 * HOURLY:.2f}"
+    assert "interplab.infra.attach_controller" in ctl and ctl[ctl.index("--max-usd") + 1] == f"{60 / 60 * HOURLY:.2f}"
 
 
 def test_an_explicit_price_ceiling_replaces_the_default(tmp_path, rec):
@@ -105,15 +105,15 @@ def test_a_launch_takes_the_types_the_run_names(tmp_path, rec):
 
 
 def test_the_launch_types_setting_narrows_the_list_and_keeps_its_order(tmp_path, rec, monkeypatch):
-    monkeypatch.setenv("STUDYGATE_LAUNCH_TYPES", "gpu_1x_a100 gpu_1x_h100_pcie")
+    monkeypatch.setenv("INTERPLAB_LAUNCH_TYPES", "gpu_1x_a100 gpu_1x_h100_pcie")
     wait_backend(tmp_path, types=NAMED).open("gpu_phase-20261106T000000-abcd", 30)
     assert types_of(rec.runs[0]) == ["gpu_1x_h100_pcie", "gpu_1x_a100"]
 
 
 def test_the_launch_types_setting_can_never_add_a_type(tmp_path, rec, monkeypatch):
     """A variable left over in a shell must not rent a machine the run never named: refused, and nothing is started."""
-    monkeypatch.setenv("STUDYGATE_LAUNCH_TYPES", "gpu_8x_a100 gpu_1x_a10")
-    with pytest.raises(LaunchRefused, match="STUDYGATE_LAUNCH_TYPES names gpu_8x_a100, which this run does not list"):
+    monkeypatch.setenv("INTERPLAB_LAUNCH_TYPES", "gpu_8x_a100 gpu_1x_a10")
+    with pytest.raises(LaunchRefused, match="INTERPLAB_LAUNCH_TYPES names gpu_8x_a100, which this run does not list"):
         wait_backend(tmp_path, types=NAMED).open("gpu_phase-20261106T000000-abcd", 30)
     with pytest.raises(LaunchRefused, match="can only narrow"):
         wait_backend(tmp_path).open("gpu_phase-20261106T000001-abcd", 30)       # the config's own list: gpu_8x is not in it

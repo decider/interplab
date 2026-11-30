@@ -1,13 +1,13 @@
-"""The sandbox side of the handshake and the pre-launch check (studygate/infra/gpu_session.py)."""
+"""The sandbox side of the handshake and the pre-launch check (interplab/infra/gpu_session.py)."""
 import json
 import os
 import time
 
 import pytest
 
-from studygate.host import nm_orders
-from studygate.infra import gpu_session
-from studygate.smoke import common
+from interplab.host import nm_orders
+from interplab.infra import gpu_session
+from interplab.smoke import common
 
 FIX = os.path.join(os.path.dirname(__file__), "fixtures", "transport_echo", "nm_echo.py")
 HOST = [os.path.join(common.HOST_DIR, f)                       # nm_config imports nm_ids (one model_key)
@@ -134,8 +134,8 @@ def test_prelaunch_check_refuses_keys_kit_imports_and_bad_repos(tmp_path):
     assert any("key pattern" in p for p in bad("x.json", '{"k": "%s"}' % fake_key, env={}))
     assert any("value of LAMBDA_CLOUD_API" in p
                for p in bad("y.txt", "secret-lambda-value-123", env={"LAMBDA_CLOUD_API": "secret-lambda-value-123"}))
-    assert any("imports studygate" in p for p in bad("nm_bad.py", "import studygate.core.launch\n", env={}))
-    assert any("imports from studygate" in p for p in bad("nm_bad2.py", "from studygate.infra import hf_store\n", env={}))
+    assert any("imports interplab" in p for p in bad("nm_bad.py", "import interplab.core.launch\n", env={}))
+    assert any("imports from interplab" in p for p in bad("nm_bad2.py", "from interplab.infra import hf_store\n", env={}))
     assert any("names key variable HF_TOKEN" in p
                for p in bad("nm_bad3.py", "import os\nt = os.environ.get('HF_TOKEN')\n", env={}))
     gated = lambda repo, rev, kind: dict(gated="auto", private=False, sha=rev)   # noqa: E731

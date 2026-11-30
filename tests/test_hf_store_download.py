@@ -5,11 +5,11 @@ import types
 
 import pytest
 
-# huggingface_hub is optional (not in pyproject; studygate/exp/hf_sync.py imports hf_store late for CPU runs without HF),
+# huggingface_hub is optional (not in pyproject; interplab/exp/hf_sync.py imports hf_store late for CPU runs without HF),
 # and hf_store imports it at module level, so skip cleanly where it is not installed.
 pytest.importorskip("huggingface_hub")
 
-from studygate.infra import hf_store  # noqa: E402
+from interplab.infra import hf_store  # noqa: E402
 
 
 def test_download_path_uses_scratch_local_dir(tmp_path, monkeypatch):
@@ -26,7 +26,7 @@ def test_download_path_uses_scratch_local_dir(tmp_path, monkeypatch):
 
     monkeypatch.setitem(sys.modules, "huggingface_hub", types.SimpleNamespace(hf_hub_download=fake_download))
     monkeypatch.setenv("HF_TOKEN", "dummy")
-    monkeypatch.setenv("STUDYGATE_HF_DATASET", "someone/results")
+    monkeypatch.setenv("INTERPLAB_HF_DATASET", "someone/results")
     dest = tmp_path / "out" / "unit.npz"
     assert hf_store.download_path("prefix/results/u/unit.npz", str(dest)) == str(dest)
     assert dest.read_bytes() == b"payload"
@@ -41,7 +41,7 @@ def test_download_path_cleans_up_on_error(tmp_path, monkeypatch):
 
     monkeypatch.setitem(sys.modules, "huggingface_hub", types.SimpleNamespace(hf_hub_download=boom))
     monkeypatch.setenv("HF_TOKEN", "dummy")
-    monkeypatch.setenv("STUDYGATE_HF_DATASET", "someone/results")
+    monkeypatch.setenv("INTERPLAB_HF_DATASET", "someone/results")
     dest = tmp_path / "d" / "f.npz"
     try:
         hf_store.download_path("x/f.npz", str(dest))
@@ -51,7 +51,7 @@ def test_download_path_cleans_up_on_error(tmp_path, monkeypatch):
 
 
 def test_trim_cache_skips_download_in_flight(tmp_path):
-    from studygate.exp import hf_sync
+    from interplab.exp import hf_sync
     cache = tmp_path / hf_sync.CACHE_DIR / "results" / "u"
     scratch = cache / ".hfdl-abc" / ".cache"
     scratch.mkdir(parents=True)
@@ -67,7 +67,7 @@ def test_trim_cache_skips_download_in_flight(tmp_path):
 def test_download_path_large_file_survives_trim(tmp_path, monkeypatch):
     """A large (xet-style) download writes an ``.incomplete`` file under the scratch folder and takes a while.
     ``trim_cache`` runs meanwhile (budget 0) and must leave it alone, or the final move fails."""
-    from studygate.exp import hf_sync
+    from interplab.exp import hf_sync
     raw = tmp_path / "raw"
     dest_dir = raw / hf_sync.CACHE_DIR / "results" / "u"
     seen = {}
@@ -87,7 +87,7 @@ def test_download_path_large_file_survives_trim(tmp_path, monkeypatch):
 
     monkeypatch.setitem(sys.modules, "huggingface_hub", types.SimpleNamespace(hf_hub_download=fake_download))
     monkeypatch.setenv("HF_TOKEN", "dummy")
-    monkeypatch.setenv("STUDYGATE_HF_DATASET", "someone/results")
+    monkeypatch.setenv("INTERPLAB_HF_DATASET", "someone/results")
     dest = dest_dir / "big.npz"
     hf_store.download_path("p/results/u/big.npz", str(dest))
     assert dest.stat().st_size == 1000
@@ -96,7 +96,7 @@ def test_download_path_large_file_survives_trim(tmp_path, monkeypatch):
 
 
 def test_trim_cache_removes_stale_scratch(tmp_path):
-    from studygate.exp import hf_sync
+    from interplab.exp import hf_sync
     cache = tmp_path / hf_sync.CACHE_DIR / "results" / "u"
     old = cache / ".hfdl-old"
     old.mkdir(parents=True)

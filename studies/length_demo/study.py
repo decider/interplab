@@ -8,8 +8,8 @@ Copy it when your study samples replies and grades them.
 """
 import os
 
-from studygate.common import stats
-from studygate.exp.experiment import Experiment
+from interplab.common import stats
+from interplab.exp.experiment import Experiment
 
 
 class Study(Experiment):

@@ -1,4 +1,4 @@
-"""The host job (studygate/host/nm_job.py) through the emulated host, with torch-free fixture handlers.
+"""The host job (interplab/host/nm_job.py) through the emulated host, with torch-free fixture handlers.
 
 Covers the host job contract: orders read only after the end marker, results written atomically and indexed with sha256, the size
 limit, failures with tracebacks, stop and deadline signals, a crashed worker restarted without rerunning finished
@@ -11,8 +11,8 @@ import time
 
 import pytest
 
-from studygate.host import nm_config, nm_orders
-from studygate.smoke import common
+from interplab.host import nm_config, nm_orders
+from interplab.smoke import common
 
 FIX = os.path.join(common.PKG, "fixtures", "echo", "nm_echo.py")
 HOST = [os.path.join(common.HOST_DIR, f)                       # nm_config imports nm_ids (one model_key)
@@ -184,7 +184,7 @@ def test_deadline_signal_stops_and_indexes_not_run(tmp_path):
 
 def test_job_files_never_import_the_kit_or_read_keys():
     """Host code is flat: no kit imports and no key variables."""
-    from studygate.infra import gpu_session
+    from interplab.infra import gpu_session
     cfg = nm_config.load(common.CONFIG_PATH, test=False)
     for p in HOST + [FIX]:
         assert gpu_session.host_file_problems(p, cfg["host.key_vars"]) == [], p
@@ -195,7 +195,7 @@ def test_upload_seen_by_ctx(tmp_path, n):
     cfg, host = make_host(tmp_path)
     data = os.urandom(5000 * n)
     files = nm_orders.upload_files("ckpt.npz", data, 2048)
-    from studygate.host import nm_job
+    from interplab.host import nm_job
     ctx = nm_job.Ctx(cfg, {"run_id": "r"}, time.time(), out_dir=host.dir)
     for name, b in files[:-1]:
         host.jput(name, b)

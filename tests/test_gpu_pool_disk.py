@@ -12,11 +12,11 @@ import time
 
 import pytest
 
-from studygate.exp import hf_sync as HS
-from studygate.infra import gpu_pool as GP
-from studygate.infra import gpu_pool_toy as TOY
-from studygate.host import nm_orders
-from studygate.infra import backends, gpu_session
+from interplab.exp import hf_sync as HS
+from interplab.infra import gpu_pool as GP
+from interplab.infra import gpu_pool_toy as TOY
+from interplab.host import nm_orders
+from interplab.infra import backends, gpu_session
 from tests.test_gpu_pool import Rig, quiet, write_units  # noqa: F401  (Rig builds the pool on toy hosts)
 
 
@@ -240,7 +240,7 @@ def test_take_early_keeps_the_bytes_when_the_index_check_hard_linked_the_copy(tm
 
 # ---------------------------------------------------------------- review fixes
 def test_the_final_retrieval_skips_taken_results_and_stops_on_low_disk(tmp_path):
-    from studygate.infra import lambda_session as ls
+    from interplab.infra import lambda_session as ls
     early, out = tmp_path / "early", tmp_path / "out"
     early.mkdir()
     out.mkdir()
@@ -260,7 +260,7 @@ def test_the_final_retrieval_skips_taken_results_and_stops_on_low_disk(tmp_path)
 
 
 def test_drop_early_leaves_a_marker_even_when_the_fetcher_has_not_written_yet(tmp_path):
-    from studygate.infra import lambda_session as ls
+    from interplab.infra import lambda_session as ls
     ed = tmp_path / "early"
     ed.mkdir()
     GP.drop_early(str(ed), "nm_late.npz")
@@ -367,10 +367,10 @@ def test_disk_low_in_a_running_order_keeps_the_claim_and_the_host(tmp_path, monk
 
 
 def test_the_free_disk_guard_has_one_default_of_one_gb(monkeypatch):
-    monkeypatch.delenv("STUDYGATE_MIN_FREE_GB", raising=False)
+    monkeypatch.delenv("INTERPLAB_MIN_FREE_GB", raising=False)
     assert HS.FETCH_FREE_GB == 1.0 and HS.fetch_free_gb() == 1.0
-    monkeypatch.setenv("STUDYGATE_MIN_FREE_GB", "3.5")
+    monkeypatch.setenv("INTERPLAB_MIN_FREE_GB", "3.5")
     assert HS.fetch_free_gb() == 3.5
     # ensure_free reads it: 2 GB free passes under the 1 GB default, waits under a 3.5 GB override
-    monkeypatch.delenv("STUDYGATE_MIN_FREE_GB")
+    monkeypatch.delenv("INTERPLAB_MIN_FREE_GB")
     assert HS.ensure_free("/nonexistent-root", free=lambda: 2e9, log=quiet) == 2e9

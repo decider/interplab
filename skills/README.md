@@ -24,6 +24,6 @@ skill, read `skills/<name>/SKILL.md` directly.
 - Link it for both tools, from the project root:
   `ln -s ../../skills/<name> .claude/skills/<name>` and `ln -s ../../skills/<name> .agents/skills/<name>`.
   Remove both links when you remove a skill.
-- Name only commands and paths that exist. Run each with `--help` and the free test switch `STUDYGATE_TEST=1`.
+- Name only commands and paths that exist. Run each with `--help` and the free test switch `INTERPLAB_TEST=1`.
   `tests/test_guidance.py` checks front matter, symlinks and relative links.
 - Some agents rewrite a dollar sign followed by a digit in skill text, so write amounts as "10.12 USD".

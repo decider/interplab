@@ -1,4 +1,4 @@
-"""The capacity wait and launch of studygate.core.launch start, against a faked Lambda API (no network, no spend).
+"""The capacity wait and launch of interplab.core.launch start, against a faked Lambda API (no network, no spend).
 
 What these pin down: the 5 s default poll, the doubling pause after a 429 or a
 failed read (up to 30 s, reset by a good read), one shared read per poll for every waiter on the machine, the launch
@@ -14,8 +14,8 @@ import urllib.error
 
 import pytest
 
-from studygate.core import launch
-from studygate.infra import lambda_session as ls
+from interplab.core import launch
+from interplab.infra import lambda_session as ls
 
 T0 = 1_800_000_000.0
 
@@ -86,8 +86,8 @@ class FakeLambda:
 @pytest.fixture(autouse=True)
 def no_ssh_key_setting(monkeypatch, tmp_path):
     """The key name comes from the account (the fake answers GET /ssh-keys), not from this machine's settings."""
-    monkeypatch.delenv("STUDYGATE_LAMBDA_SSH_KEY", raising=False)
-    monkeypatch.setenv("STUDYGATE_SETTINGS", str(tmp_path / "no_settings.json"))
+    monkeypatch.delenv("INTERPLAB_LAMBDA_SSH_KEY", raising=False)
+    monkeypatch.setenv("INTERPLAB_SETTINGS", str(tmp_path / "no_settings.json"))
 
 
 @pytest.fixture
@@ -151,7 +151,7 @@ def test_default_poll_is_five_seconds_and_every_driver_gets_it(monkeypatch, tmp_
     # the drivers build their command in gpu_session.launch_command and pass no --poll-seconds: they take it
     import inspect
 
-    from studygate.infra import gpu_session
+    from interplab.infra import gpu_session
     assert "--poll-seconds" not in inspect.getsource(gpu_session.launch_command)
 
 
@@ -215,9 +215,9 @@ def test_launch_has_acknowledged_cleanup_and_fresh_slot_before_post(monkeypatch,
     # watchdog is already acknowledged; the expensive controller starts later.
     assert kinds[post - 1] == ("GET", "/instances")
     assert fake.calls[post][3] == fake.calls[post - 1][3]   # same instant on the fake clock: no wait in the gap
-    assert [c[1] for c in fake.calls[:post] if c[0] == "SPAWN"] == ["studygate.infra.lambda_session watchdog"]
-    assert [c[1] for c in fake.calls[post + 1:]] == ["studygate.infra.lambda_session launch",
-                                                       "studygate.core.launch fetch"]
+    assert [c[1] for c in fake.calls[:post] if c[0] == "SPAWN"] == ["interplab.infra.lambda_session watchdog"]
+    assert [c[1] for c in fake.calls[post + 1:]] == ["interplab.infra.lambda_session launch",
+                                                       "interplab.core.launch fetch"]
     assert "--adopt" in spawned[1] and r["instance_id"] == "i-0" and r["type"] == "gpu_1x_h100_pcie"
     assert r["region"] == "us-west-3" and r["hourly_usd"] == 3.29
     assert r["deadline_unix"] == r["launch_requested_unix"] + 3600
@@ -483,12 +483,12 @@ def test_prebuilt_user_data_matches_a_fresh_boot_script(tmp_path):
     (job / "runner.py").write_text("print(1)\n")
     L = ls.Launcher(str(tmp_path / "s"), str(job), "setup", ["python runner.py scan"], 30, ["gpu_1x_h100_pcie"])
     assert L.user_data(T0) == ls.boot_script(None, "setup", ["python runner.py scan"],
-                                             env={"STUDYGATE_DEADLINE_UNIX": round(T0, 1)}, blob=L.blob)
+                                             env={"INTERPLAB_DEADLINE_UNIX": round(T0, 1)}, blob=L.blob)
     import base64
     import tarfile
     with tarfile.open(fileobj=io.BytesIO(base64.b64decode(L.blob)), mode="r:gz") as tar:
         assert tar.getnames() == ["runner.py"]
-    assert "STUDYGATE_DEADLINE_UNIX=1800000000.0" in L.user_data(T0)
+    assert "INTERPLAB_DEADLINE_UNIX=1800000000.0" in L.user_data(T0)
 
 
 def test_price_ceiling_applies_to_actual_capacity_snapshot(monkeypatch, tmp_path, clock):
@@ -777,7 +777,7 @@ def test_a_launch_with_the_same_key_set_but_not_sent_still_goes(monkeypatch, tmp
 
 def test_a_key_that_crosses_two_pieces_of_a_large_file_is_found(tmp_path):
     """Uploaded files are read in pieces (a checkpoint can be many gigabytes): a key split by a piece's edge counts."""
-    from studygate.infra import gpu_session
+    from interplab.infra import gpu_session
     path = tmp_path / "big.bin"
     path.write_bytes(b"x" * 50 + FAKE_KEY.encode() + b"y" * 300)
     env = {"HF_TOKEN": FAKE_KEY}

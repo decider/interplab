@@ -31,7 +31,7 @@ Read this page before you add `--experimental`.
   machine that keeps running. Check the provider's page yourself; this may change.
 - **A dead laptop leaves the GPU billing.** The watchdog, the cost controller and the result fetcher run on the machine that
   launched the GPU. If that machine loses power or restarts, nothing ends the instance. The GPU host holds no key, so it
-  cannot end itself. Find and end it yourself: `python -m studygate.infra.gpu_access --out runs/access.json`, then the
+  cannot end itself. Find and end it yourself: `python -m interplab.infra.gpu_access --out runs/access.json`, then the
   provider's console.
 - **The Lambda route drives each GPU through the Jupyter page that each Lambda machine offers.** Lambda can change that page
   without notice, and then launches, uploads or result fetches can fail. The kit has no second route.
@@ -55,10 +55,10 @@ later fresh review (30 November 2026), and tightened after a check of that work 
 | The ledger check ran for some paid backends. | It runs for every backend except `local`, `pool-local` and `test`, including backends added later. |
 | The key scan matched ten named variables and known key shapes. | It also catches the values of other variables whose names look like secrets. |
 | Saved records had no version. | Every saved record the code writes (`lock.json`, the smoke receipt, run receipts, ledger rows) carries `"format_version": 1`. |
-| `analyze` and `report` scored with today's `study.json` and never compared it with `lock.json`, so a bar edited after the data gave a verdict with no amendment shown. | Both refuse when the locked fields differ from `lock.json`, or when a study has data but no lock (`Experiment.analysis_problems` in `studygate/exp/experiment.py`). `report` checks this even when `results/analysis.json` exists, and scores again when that file came from another spec. |
-| `STUDYGATE_TEST=1` with `--backend lambda` or a paid `--shared-host` rented a GPU that ran the tiny test model. | Every paid route refuses a test run first, flag or no flag, before any ledger read or network call (`paid.problem` in `studygate/common/paid.py`, used by `exp run`, `exp chain` and every launcher that calls `paid.require`). |
-| `resume --code-dir` sent new host code to a live paid host with no key scan and no host-file check. | The resume runs the launch checks on the exact bytes it would send, read once into memory, so a file swapped on disk meanwhile cannot slip past (a key's value or shape, a `studygate` import, a named key variable). It sends nothing on a problem and returns the full list of findings (`resume_code_problems` in `studygate/infra/gpu_pool.py`). |
-| The launch hook checked `--no-ledger` and ledger or settings redirects only with `--backend lambda`, and read `{--backend=lambda,}`, `--backend${IFS}lambda`, `bash -c $'...\x6cambda'` and `NAME+=` as harmless. | It also checks them for a run with `--shared-host` on any backend, and a redirect set on an outer `bash -c`, `sh -c`, `env ... sh -c` or `eval` (or exported before it) counts for the launch it wraps. It refuses any study or launcher command it cannot read (a `$`, a backtick, a brace list or a glob in an option, on any backend; ANSI-C quoting anywhere on a line that names the package), and treats as a redirect any word that names `STUDYGATE_LEDGER`, `STUDYGATE_SETTINGS` or `STUDYGATE_MAX_INSTANCES`, and `source`, `.`, `set -a`, `env $(...)` earlier on the line (`decide` in `hooks/launch_gate.py`). A plain local run with no `--shared-host` still passes, and `--amend "cost $5 more"` too. A last check also refuses, on a line that names a launch, a wrapper whose own words hold expansion (`bash -c "$(...)"`, `eval "$(...)"`), process substitution (`<(...)`, `>(...)`) and a shell function or alias defined on the line; a pipe into any command that names a shell or `xargs` (`| env -i bash`, `| busybox sh`); and `BASH_ENV=`, `ENV=`, `--rcfile` and `--init-file` as a redirect. |
+| `analyze` and `report` scored with today's `study.json` and never compared it with `lock.json`, so a bar edited after the data gave a verdict with no amendment shown. | Both refuse when the locked fields differ from `lock.json`, or when a study has data but no lock (`Experiment.analysis_problems` in `interplab/exp/experiment.py`). `report` checks this even when `results/analysis.json` exists, and scores again when that file came from another spec. |
+| `INTERPLAB_TEST=1` with `--backend lambda` or a paid `--shared-host` rented a GPU that ran the tiny test model. | Every paid route refuses a test run first, flag or no flag, before any ledger read or network call (`paid.problem` in `interplab/common/paid.py`, used by `exp run`, `exp chain` and every launcher that calls `paid.require`). |
+| `resume --code-dir` sent new host code to a live paid host with no key scan and no host-file check. | The resume runs the launch checks on the exact bytes it would send, read once into memory, so a file swapped on disk meanwhile cannot slip past (a key's value or shape, a `interplab` import, a named key variable). It sends nothing on a problem and returns the full list of findings (`resume_code_problems` in `interplab/infra/gpu_pool.py`). |
+| The launch hook checked `--no-ledger` and ledger or settings redirects only with `--backend lambda`, and read `{--backend=lambda,}`, `--backend${IFS}lambda`, `bash -c $'...\x6cambda'` and `NAME+=` as harmless. | It also checks them for a run with `--shared-host` on any backend, and a redirect set on an outer `bash -c`, `sh -c`, `env ... sh -c` or `eval` (or exported before it) counts for the launch it wraps. It refuses any study or launcher command it cannot read (a `$`, a backtick, a brace list or a glob in an option, on any backend; ANSI-C quoting anywhere on a line that names the package), and treats as a redirect any word that names `INTERPLAB_LEDGER`, `INTERPLAB_SETTINGS` or `INTERPLAB_MAX_INSTANCES`, and `source`, `.`, `set -a`, `env $(...)` earlier on the line (`decide` in `hooks/launch_gate.py`). A plain local run with no `--shared-host` still passes, and `--amend "cost $5 more"` too. A last check also refuses, on a line that names a launch, a wrapper whose own words hold expansion (`bash -c "$(...)"`, `eval "$(...)"`), process substitution (`<(...)`, `>(...)`) and a shell function or alias defined on the line; a pipe into any command that names a shell or `xargs` (`| env -i bash`, `| busybox sh`); and `BASH_ENV=`, `ENV=`, `--rcfile` and `--init-file` as a redirect. |
 
 A report of one of these as still open is a bug; see [SECURITY.md](../SECURITY.md).
 
@@ -111,15 +111,15 @@ A report of one of these as still open is a bug; see [SECURITY.md](../SECURITY.m
 ### The ledger and the cost bound
 
 14. **`--no-ledger` skips the ledger check** on `run` and `chain`.
-15. **The low-level launchers skip the study checks.** `studygate.infra.gpu_pool run`, `studygate.core.launch start`,
-    `studygate.infra.lambda_session launch` and `studygate.infra.shared_host start` run no design rule, no smoke check, no
+15. **The low-level launchers skip the study checks.** `interplab.infra.gpu_pool run`, `interplab.core.launch start`,
+    `interplab.infra.lambda_session launch` and `interplab.infra.shared_host start` run no design rule, no smoke check, no
     lock check and no ledger check. They need `--allow-launch` and `--experimental` (each refuses without both, and each refuses a test run) and they run the key scan, and nothing more.
     `lambda_session launch` also checks no instance limit. `shared_host start` and `gpu_board take` take the reserved
     amount as a typed number (`--reserved-usd`). Neither reads it from the ledger, so it can be any number
-    (`studygate/infra/shared_host.py`, `studygate/infra/gpu_board.py`).
+    (`interplab/infra/shared_host.py`, `interplab/infra/gpu_board.py`).
 16. **Settlement is typed by hand.** `ledger settle --usd X` takes a number. The receipt path is stored, not read. An agent
     could settle low.
-17. **The ledger is plain files.** Rows can be edited or deleted, the config can be changed, `STUDYGATE_LEDGER` can point to
+17. **The ledger is plain files.** Rows can be edited or deleted, the config can be changed, `INTERPLAB_LEDGER` can point to
     another ledger, and `ledger init --raise-to` raises the ceiling with no check that the user agreed (it leaves a trace row).
 18. **A reservation is checked once, at launch.** Raising a running pool's limit (`gpu_pool set-max-usd`) or releasing the
     reservation later is not seen. One reservation can cover the same study run more than once.
@@ -130,19 +130,19 @@ A report of one of these as still open is a bug; see [SECURITY.md](../SECURITY.m
 21. **A run on `--backend local` that calls a paid API** stops at the declared API caps, but needs no reservation.
 22. **`run --retry-errors` and `reopen` send errored units again with no new reservation.** The next `run` only asks
     that the first reservation still covers the worst case once (`Experiment.reopen_errors` in
-    `studygate/exp/experiment.py`; see item 18).
+    `interplab/exp/experiment.py`; see item 18).
 23. **Idle time under `--hold-on-fail` has no line of its own in the worst case.** A failed health check keeps the GPU
     booted and billing for up to that many minutes while it does no work. The hold stays inside `--max-minutes` and the
     pool's dollar bound (the worst GPU cost), so the worst case still bounds it, but `cost` does not show it and the
-    reservation is not raised for it (`Pool.hold_on_fail` in `studygate/infra/gpu_pool.py`).
+    reservation is not raised for it (`Pool.hold_on_fail` in `interplab/infra/gpu_pool.py`).
 
 ### The instance limit
 
-24. **`max_gpu_instances` is a check on this machine, not at the provider.** `STUDYGATE_MAX_INSTANCES` overrides
-    `settings.json`, and `STUDYGATE_SETTINGS` can point to another settings file. Either way the value is capped at 16
-    (`studygate/common/settings.py`). The launch slot lock lives in this machine's temp folder (or where
-    `STUDYGATE_CAPACITY_CACHE` points). So two machines, or two sessions with different `TMPDIR` values, can both
-    launch from the same account list unless the GPU board is on (`launch_slot` in `studygate/core/launch.py`). Only
+24. **`max_gpu_instances` is a check on this machine, not at the provider.** `INTERPLAB_MAX_INSTANCES` overrides
+    `settings.json`, and `INTERPLAB_SETTINGS` can point to another settings file. Either way the value is capped at 16
+    (`interplab/common/settings.py`). The launch slot lock lives in this machine's temp folder (or where
+    `INTERPLAB_CAPACITY_CACHE` points). So two machines, or two sessions with different `TMPDIR` values, can both
+    launch from the same account list unless the GPU board is on (`launch_slot` in `interplab/core/launch.py`). Only
     instances on the account of the API key in use are counted. `core.launch start` takes a slot; `lambda_session
     launch` run by hand takes none (see item 15).
 
@@ -157,12 +157,12 @@ A report of one of these as still open is a bug; see [SECURITY.md](../SECURITY.m
     - a launch from a script, a Makefile (`make run`), a notebook or another tool, or from a file written and then run,
       on the same line or a later one (`echo ... > x.sh; bash x.sh`, `sh run.sh`, `python job.py`);
     - Python code that builds its own command line in a way the gate does not know (code in a file, names joined from
-      pieces such as `'lam' + 'bda'` or `'studyg' + 'ate'`);
+      pieces such as `'lam' + 'bda'` or `'inter' + 'plab'`);
     - an alias or a shell function defined in an earlier command or a sourced file, or a variable set by an earlier
       command (an export on an earlier line points the launch at another ledger with no trace in the text);
     - another copy of the package: a copy or link made on the same line or earlier (`cp -r`, `ln -s`), a `PYTHONPATH`
-      that points at another copy, or a run from inside `studygate/exp` (`cd studygate/exp && python cli.py run`). From
-      inside the `studygate` folder only `python -m exp`, `python exp/` and `python exp/cli.py` are read, and a
+      that points at another copy, or a run from inside `interplab/exp` (`cd interplab/exp && python cli.py run`). From
+      inside the `interplab` folder only `python -m exp`, `python exp/` and `python exp/cli.py` are read, and a
       low-level launcher run from there is not recognised;
     - `env -C DIR`, which runs the launch in another folder, so the gate may check a different `study.json`; and a
       glob that matches a file named like an option or a study;
@@ -181,17 +181,17 @@ A report of one of these as still open is a bug; see [SECURITY.md](../SECURITY.m
     launching process and at least 8 characters long, and common key shapes. A key in a `.env` file the scan does not read,
     in an odd shape, or shorter than 8 characters is not found. The lists live in a config file the user can edit.
 28. **The key and host-file checks read text, not running code.** The key scan searches bytes for values and shapes;
-    the host-file check reads Python source as a syntax tree for a `studygate` import or a key variable's name written
+    the host-file check reads Python source as a syntax tree for a `interplab` import or a key variable's name written
     as one string. Code that builds these at run time gets past both: a dynamic import (`importlib.import_module`,
     `__import__`), a variable name joined from parts (`"HF_" + "TOKEN"`), or a key value split into pieces, encoded or
     read from a file the scan does not see. This holds at launch and at `resume --code-dir` alike
-    (`studygate/infra/gpu_session.py`).
+    (`interplab/infra/gpu_session.py`).
 29. **A person can still put a key on a host by hand** over the Jupyter page after launch. `lambda_session launch --adopt`
     skips the key scan, `--experimental` and `--allow-launch`, and `rebuild` skips the key scan. Both take over an
     instance that is already in the receipt and start nothing new; the launch that started it was checked. Anyone who
-    writes such a receipt by hand skips those checks (`studygate/infra/lambda_session.py`).
+    writes such a receipt by hand skips those checks (`interplab/infra/lambda_session.py`).
 30. **The `no_credentials` design rule reads only the spec JSON.** A key written into `study.py` or an op file is not
-    found by `validate`. The launch key scan still reads the job folder that goes to the host (`studygate/exp/rules.py`).
+    found by `validate`. The launch key scan still reads the job folder that goes to the host (`interplab/exp/rules.py`).
 31. **The host can shut itself down through the operating system,** and it still holds its own Jupyter token. The kit
     does not prevent that.
 

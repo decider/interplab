@@ -28,9 +28,9 @@ jobs:
       - name: Fetch the tiny test model (a few MB, no account)
         run: |
           . .venv/bin/activate
-          STUDYGATE_TEST=1 python -m studygate.doctor --fetch-tiny
+          INTERPLAB_TEST=1 python -m interplab.doctor --fetch-tiny
       - name: Run the tests
         run: |
           . .venv/bin/activate
-          export STUDYGATE_TEST=1
+          export INTERPLAB_TEST=1
           python -m pytest -q -n 4 tests

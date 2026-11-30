@@ -1,7 +1,7 @@
 # Architecture: the study framework
 
 Read this before you add a study, an operation (op) or a grader. For paid GPU sessions read [GPU.md](GPU.md).
-Everything here is in `studygate/exp/` unless a path says otherwise.
+Everything here is in `interplab/exp/` unless a path says otherwise.
 
 ## The idea
 
@@ -75,10 +75,10 @@ A unit is a dict: `op`, `args`, usually `arm`, and optionally `unit_id` (default
 Beside the study, in git (small): `lock.json`, `smoke_receipt.json`, `results/analysis.json`, `receipts/costs.jsonl`,
 `explore/*.json` (exploratory only), `RESULTS.md`, and an optional `raw.json` (`{"local": path}` moves the raw store).
 
-In the raw store, **not** in git (`runs/exp/<id>/`, or `$STUDYGATE_EXP_RAW/<id>`): `waves/wave_NNN.jsonl`,
+In the raw store, **not** in git (`runs/exp/<id>/`, or `$INTERPLAB_EXP_RAW/<id>`): `waves/wave_NNN.jsonl`,
 `results/<unit_id>/<part>.json` (and `.npz`), `scores/<grader>.jsonl`, `events.jsonl`, `study_progress.json`,
 `api_calls.jsonl`, `api_cache.jsonl`, `hf_sync.json`, the pool's files and the smoke runs' folders. Load it offline:
-`from studygate.exp.records import Study; data = Study.load("<id>")`, then `data.units()`, `data.transcripts()`,
+`from interplab.exp.records import Study; data = Study.load("<id>")`, then `data.units()`, `data.transcripts()`,
 `data.captures(unit_id)`, `data.scores(name)`.
 
 ## The design rules
@@ -190,7 +190,7 @@ refused, so units may carry labels in `args`.
 - Agent episodes: `env` is `file_workspace` or `code_sandbox`; `limits` is `{max_turns, max_tool_calls, max_new_tokens}`;
   `task` is `{prompt, files, tests, system}`. Code runs only in the jail (`host/nm_jail.py`: lowers risk, not a
   security boundary, Linux only). `api_agent_episode` needs `api_cap_usd` in the op's args (it counts in the worst
-  case) and `STUDYGATE_ANTHROPIC_KEY`.
+  case) and `INTERPLAB_ANTHROPIC_KEY`.
 - `record` keeps arrays `L<layer>` of shape [texts, neurons] (position 0 is left out), or `t<i>_L<layer>` per token
   with `reduce: none`; with `inputs` (token ids, sha256, spans) it keeps span means. Read them with `data.captures(unit_id)`.
 - `ablate`, `steer`, `score_text` and `record` read **MLP neurons** through `host/nm_hooks.py`. A neuron is one
@@ -216,20 +216,20 @@ Steps:
    `exp.op_modules` names it, so the host imports it by bare name before the first unit. The bundle must stay under
    900,000 bytes (a boot-script limit); send big inputs as unit args, not files.
 4. **Rules for the file.** It runs flat on the host and on your machine, so: no work at import; import `torch` and
-   `numpy` inside the function; do not import `studygate` and do not write a key variable name such as `HF_TOKEN`.
+   `numpy` inside the function; do not import `interplab` and do not write a key variable name such as `HF_TOKEN`.
    Its file name must be a Python name that no host file already uses. `validate` checks the file name, that the
-   file exists, parses and defines `EXP_OPS` or `EXP_BATCH_OPS`, and the host-file rules (no `studygate` import, no key
+   file exists, parses and defines `EXP_OPS` or `EXP_BATCH_OPS`, and the host-file rules (no `interplab` import, no key
    variable name), the same way the launch does (`plugin_problems` in `ops.py`). It does not check for work at import
    or where `torch` is imported, and the size of the bundle is checked only at launch. `ctx` offers `ctx.model`, `ctx.tok`, `ctx.hooks`, `ctx.cfg`,
    `ctx.run_id`, `ctx.deadline_unix`, `ctx.status(...)` and `ctx.write(...)`; prefer `ctx.hooks` to importing
-   `nm_hooks`. If you must import a sibling host module, avoid a literal `studygate` import:
+   `nm_hooks`. If you must import a sibling host module, avoid a literal `interplab` import:
 
    ```python
    import importlib
    try:
        import nm_hooks                      # on the GPU host, files sit flat in one folder
    except ImportError:                      # on your machine
-       nm_hooks = importlib.import_module("studygate.host.nm_hooks")
+       nm_hooks = importlib.import_module("interplab.host.nm_hooks")
    ```
 5. **Returned JSON and arrays.** `json_dict` must be strict JSON: no NaN, no tensors (NumPy and torch scalars are
    converted; arrays are not). `arrays` is `None` or `{name: numpy array}`, saved as one `.npz` beside the JSON.
@@ -258,10 +258,10 @@ measure's `evaluator` are built and run, once per unit, as results land (`scores
 | `readout` | A number at a dotted path in the result | `path`, such as `episode.outcome.tests.passed` or `shapes.L1.1` |
 | `tests_pass` | Share of hidden tests passed in a code episode | none |
 
-The capped caller is `default_caller()`: a `studygate.common.llm.Caller` with a call log (`api_calls.jsonl`) and a reply
+The capped caller is `default_caller()`: a `interplab.common.llm.Caller` with a call log (`api_calls.jsonl`) and a reply
 cache (`api_cache.jsonl`, so a restart repeats no paid call). Its cap is the sum of every grader's `cap_usd` and every
 op's `api_cap_usd`; with no cap there is no caller, and nothing in the study may call a paid API. The key is
-`STUDYGATE_ANTHROPIC_KEY`. A smoke run swaps in `smoke_caller`, a mock with a fixed reply, so it never spends.
+`INTERPLAB_ANTHROPIC_KEY`. A smoke run swaps in `smoke_caller`, a mock with a fixed reply, so it never spends.
 To add a kind: write a class with `__init__(use)` and `__call__(item) -> Score`, add it to `KINDS` in `evaluators.py`
 **and** to `EVALUATOR_KINDS` in `rules.py` (the rule refuses unknown kinds).
 
@@ -280,7 +280,7 @@ with `--keep-warm`. `reopen SPEC` (or `run --retry-errors`) queues errored units
 
 ## Cost
 
-`python -m studygate.exp cost SPEC` prints the GPU worst case (`max_minutes` x top price x `max_gpus`), the API caps,
+`python -m interplab.exp cost SPEC` prints the GPU worst case (`max_minutes` x top price x `max_gpus`), the API caps,
 the worst case and the same x 1.25; it exits 1 over the cap and never spends. With `cost_phases()` it also prints a
 model from `exp/receipts.json` (tables `minutes`, `rates_tok_s`, `hourly_usd`; each row has an expected value, a slow
 value and a source). Build phases with `costing.fixed("boot")`, `costing.minutes(label, expected, slow=, source=)`
@@ -288,7 +288,7 @@ and `costing.tokens(label, n, rate_or_receipt, source=)`. The time rule: `max_mi
 work, rounded up. Add a receipts row from your own run; never retype a number inside a study.
 **The ledger gate.** `run` and `chain` with `--backend lambda` refuse to start unless `ledger/` has a
 ceiling and holds a reservation under the study's id that is at least the study's worst case:
-`python -m studygate.ledger reserve --step <id> --usd <worst case>`. `--no-ledger` skips the gate
+`python -m interplab.ledger reserve --step <id> --usd <worst case>`. `--no-ledger` skips the gate
 on both. So the gate is a rule the agent follows, not a wall. `interactive` has no lock and no rules, so it
 refuses a paid backend. `--experimental` (checked first), `--allow-launch` and `--wait-capacity MINUTES` are also required to launch. The flag is typed by whoever runs the command, so it records the user's approval; it does not prove it.
 An optional [launch gate hook](../hooks/README.md) in the agent's own tool is a second check.
@@ -302,63 +302,63 @@ computed from minutes and the hourly price. The provider's invoice is the bill.
 
 ## Test runs and real runs
 
-A run under `STUDYGATE_TEST=1` is a test run: the tiny model, emulated hosts and mock API replies. Test runs and real runs
+A run under `INTERPLAB_TEST=1` is a test run: the tiny model, emulated hosts and mock API replies. Test runs and real runs
 are kept apart (`run_mode`, `mode_problems` and `clear_test` in `experiment.py`):
 
 - The first run marks the study: `lock.json` gets `run_mode`, and the raw store gets `RUN_MODE.json`. The analysis
   carries `run_mode`, and a test run's `RESULTS.md` says "This is a test run".
 - A real run on top of a test run is refused, because it would count the test model's results as done. A test run on top
   of a real run is refused too.
-- `python -m studygate.exp clear-test SPEC` moves the test run aside to `<raw store>.test-<time>/` (raw store, lock,
+- `python -m interplab.exp clear-test SPEC` moves the test run aside to `<raw store>.test-<time>/` (raw store, lock,
   results, receipts, `RESULTS.md`; the smoke receipt stays). It refuses if anything came from a real run, or if a warm
   host of the study may still be up.
-- **No test run on a paid GPU.** Under `STUDYGATE_TEST=1` every paid route refuses, `--experimental` or not: a rented GPU
-  would only run the tiny test model (`paid.problem` in `studygate/common/paid.py`).
-- **Real-model guard.** `--backend local` or `pool-local` runs on this machine. Without `STUDYGATE_TEST=1` it is refused
+- **No test run on a paid GPU.** Under `INTERPLAB_TEST=1` every paid route refuses, `--experimental` or not: a rented GPU
+  would only run the tiny test model (`paid.problem` in `interplab/common/paid.py`).
+- **Real-model guard.** `--backend local` or `pool-local` runs on this machine. Without `INTERPLAB_TEST=1` it is refused
   unless you pass `--real-model`, because it would download the study's real model to this machine
   (`real_model_problem` in `cli.py`).
 
 ## Project settings
 
-`settings.json` at the kit root holds what the user decides once (`studygate/common/settings.py`). An environment
-variable wins over the file; `STUDYGATE_SETTINGS` points at another file; `python -m studygate.doctor` prints the values
+`settings.json` at the kit root holds what the user decides once (`interplab/common/settings.py`). An environment
+variable wins over the file; `INTERPLAB_SETTINGS` points at another file; `python -m interplab.doctor` prints the values
 in force.
 
 | Setting | Variable | Default | Meaning |
 |---|---|---|---|
-| `max_gpu_instances` | `STUDYGATE_MAX_INSTANCES` | 2 (at most 16) | most GPU instances on the account at once, every session counted; a launch past it is refused |
-| `hf_dataset` | `STUDYGATE_HF_DATASET` | none | the private dataset for results, `user/name`; none keeps results on disk |
-| `hf_prefix` | `STUDYGATE_HF_PREFIX` | `studies` | a study uploads under `<hf_prefix>/<study id>` |
-| `lambda_ssh_key` | `STUDYGATE_LAMBDA_SSH_KEY` | none | name of the account's SSH key to launch with; empty means the account's only key |
+| `max_gpu_instances` | `INTERPLAB_MAX_INSTANCES` | 2 (at most 16) | most GPU instances on the account at once, every session counted; a launch past it is refused |
+| `hf_dataset` | `INTERPLAB_HF_DATASET` | none | the private dataset for results, `user/name`; none keeps results on disk |
+| `hf_prefix` | `INTERPLAB_HF_PREFIX` | `studies` | a study uploads under `<hf_prefix>/<study id>` |
+| `lambda_ssh_key` | `INTERPLAB_LAMBDA_SSH_KEY` | none | name of the account's SSH key to launch with; empty means the account's only key |
 
 The work pool runs up to `hardware.max_gpus` single-GPU workers (`--max-gpus` changes it for one run). Neither may
 pass the user's `max_gpu_instances`. The launcher has no default instance type: `--types` is required, and a study names its types and prices in
 `hardware.gpu_types`, so a launch never takes a type, or a price, that nobody named. The shared GPU board is off unless
-`STUDYGATE_GPU_BOARD` names a remote (`origin` or an on word `1`, `on`, `true`, `yes` for this checkout's origin, or a
+`INTERPLAB_GPU_BOARD` names a remote (`origin` or an on word `1`, `on`, `true`, `yes` for this checkout's origin, or a
 URL or path; [GPU.md](GPU.md)).
 
 ## Environment variables
 
-Besides the four settings above, every `STUDYGATE_*` name in the code, and who sets it:
+Besides the four settings above, every `INTERPLAB_*` name in the code, and who sets it:
 
 | Variable | What it is for | Who sets it |
 |---|---|---|
-| `STUDYGATE_TEST` | `1`: test run (tiny model, emulated hosts, mock API replies) | you, for every free run |
-| `STUDYGATE_ANTHROPIC_KEY` | the judge and API-episode key (never `ANTHROPIC_API_KEY`) | the user, only if a study uses a model |
-| `STUDYGATE_ANTHROPIC_BASE_URL` | another address for the API calls; the study's key is sent there, so use only an address you trust | the user, rarely |
-| `STUDYGATE_SETTINGS` | another settings file | optional |
-| `STUDYGATE_LEDGER` | the ledger folder (default `ledger/`) | optional |
-| `STUDYGATE_STUDIES`, `STUDYGATE_EXP_RAW` | where studies live; where raw stores go (default `runs/exp`) | optional |
-| `STUDYGATE_EXP_CAPTURE_MB` | read cache for evicted result files (default 512) | optional (`--capture-mb`) |
-| `STUDYGATE_EXP_WARM_REGISTRY`, `STUDYGATE_EXP_HELD_REGISTRY` | the warm-host and held-host registry files | optional |
-| `STUDYGATE_MIN_FREE_GB` | free disk below which fetching waits (default 1) | optional |
-| `STUDYGATE_GPU_BOARD` | the shared GPU board: off unless it names a remote | the user, to share one account between sessions |
-| `STUDYGATE_GPU_BOARD_BRANCH`, `STUDYGATE_GPU_BOARD_DIR`, `STUDYGATE_GPU_BOARD_SESSION`, `STUDYGATE_GPU_BOARD_STEP` | the board's branch, local folder, session name and step name | optional |
-| `STUDYGATE_LAUNCH_TYPES` | narrows a launch to some of the study's own types; a type the study does not list is refused | optional; nothing sets it |
-| `STUDYGATE_CAPACITY_CACHE` | path of the shared capacity snapshot | optional |
-| `STUDYGATE_DEADLINE_UNIX` | the session's hard deadline | the launcher sets it on the host |
-| `STUDYGATE_EVENTS`, `STUDYGATE_SESSION` | telemetry events file and session label | optional |
-| `STUDYGATE_ALLOW_NO_TORCH`, `STUDYGATE_ALLOW_TESTS_IN_LIVE_CHECKOUT` | test-run guards | CI and test authors |
+| `INTERPLAB_TEST` | `1`: test run (tiny model, emulated hosts, mock API replies) | you, for every free run |
+| `INTERPLAB_ANTHROPIC_KEY` | the judge and API-episode key (never `ANTHROPIC_API_KEY`) | the user, only if a study uses a model |
+| `INTERPLAB_ANTHROPIC_BASE_URL` | another address for the API calls; the study's key is sent there, so use only an address you trust | the user, rarely |
+| `INTERPLAB_SETTINGS` | another settings file | optional |
+| `INTERPLAB_LEDGER` | the ledger folder (default `ledger/`) | optional |
+| `INTERPLAB_STUDIES`, `INTERPLAB_EXP_RAW` | where studies live; where raw stores go (default `runs/exp`) | optional |
+| `INTERPLAB_EXP_CAPTURE_MB` | read cache for evicted result files (default 512) | optional (`--capture-mb`) |
+| `INTERPLAB_EXP_WARM_REGISTRY`, `INTERPLAB_EXP_HELD_REGISTRY` | the warm-host and held-host registry files | optional |
+| `INTERPLAB_MIN_FREE_GB` | free disk below which fetching waits (default 1) | optional |
+| `INTERPLAB_GPU_BOARD` | the shared GPU board: off unless it names a remote | the user, to share one account between sessions |
+| `INTERPLAB_GPU_BOARD_BRANCH`, `INTERPLAB_GPU_BOARD_DIR`, `INTERPLAB_GPU_BOARD_SESSION`, `INTERPLAB_GPU_BOARD_STEP` | the board's branch, local folder, session name and step name | optional |
+| `INTERPLAB_LAUNCH_TYPES` | narrows a launch to some of the study's own types; a type the study does not list is refused | optional; nothing sets it |
+| `INTERPLAB_CAPACITY_CACHE` | path of the shared capacity snapshot | optional |
+| `INTERPLAB_DEADLINE_UNIX` | the session's hard deadline | the launcher sets it on the host |
+| `INTERPLAB_EVENTS`, `INTERPLAB_SESSION` | telemetry events file and session label | optional |
+| `INTERPLAB_ALLOW_NO_TORCH`, `INTERPLAB_ALLOW_TESTS_IN_LIVE_CHECKOUT` | test-run guards | CI and test authors |
 
 Key values such as `LAMBDA_CLOUD_API` and `HF_TOKEN` are set by the user; [ACCOUNTS.md](ACCOUNTS.md) says how.
 
@@ -376,7 +376,7 @@ Key values such as `LAMBDA_CLOUD_API` and `HF_TOKEN` are set by the user; [ACCOU
 
 ## Pipelines
 
-`python -m studygate.exp chain SPEC SPEC ... --backend ...` (`chain.py`) runs several studies in a row.
+`python -m interplab.exp chain SPEC SPEC ... --backend ...` (`chain.py`) runs several studies in a row.
 
 - **Every link is checked before anything runs:** design rules, smoke receipt for this exact spec and code, and for
   `--backend lambda` the ledger reservation. One refusal anywhere stops the chain before any spend.

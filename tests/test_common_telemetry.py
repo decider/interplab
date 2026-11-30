@@ -3,13 +3,13 @@ import os
 
 import pytest
 
-from studygate.common import telemetry as T
+from interplab.common import telemetry as T
 
 
 @pytest.fixture
 def ev(tmp_path, monkeypatch):
     p = tmp_path / "sub" / "events.jsonl"
-    monkeypatch.setenv("STUDYGATE_EVENTS", str(p))
+    monkeypatch.setenv("INTERPLAB_EVENTS", str(p))
     T._STATE.update(dir=None, step="demo", started=set())
     return p
 
@@ -51,7 +51,7 @@ def test_span_error_event_and_reraise(ev):
 
 
 def test_never_raises(tmp_path, monkeypatch):
-    monkeypatch.setenv("STUDYGATE_EVENTS", str(tmp_path))   # a directory: open() fails
+    monkeypatch.setenv("INTERPLAB_EVENTS", str(tmp_path))   # a directory: open() fails
     T._STATE["started"] = set()
     assert T.emit("start") is False
     with T.span("x") as info:
@@ -59,13 +59,13 @@ def test_never_raises(tmp_path, monkeypatch):
 
 
 def test_no_path_no_write(monkeypatch):
-    monkeypatch.delenv("STUDYGATE_EVENTS", raising=False)
+    monkeypatch.delenv("INTERPLAB_EVENTS", raising=False)
     T._STATE.update(dir=None, started=set())
     assert T.emit("start") is False
 
 
 def test_state_dir_default(tmp_path, monkeypatch):
-    monkeypatch.delenv("STUDYGATE_EVENTS", raising=False)
+    monkeypatch.delenv("INTERPLAB_EVENTS", raising=False)
     T._STATE.update(dir=None, step=None, started=set())
     T.configure(str(tmp_path / "state"), step="demo2")
     assert T.emit("start", phase="a")
@@ -74,8 +74,8 @@ def test_state_dir_default(tmp_path, monkeypatch):
 
 
 def test_wait_capacity_emits(ev, monkeypatch):
-    import studygate.infra.lambda_session as ls
-    from studygate.core import launch
+    import interplab.infra.lambda_session as ls
+    from interplab.core import launch
     monkeypatch.setattr(ls, "api", lambda *a, **k: {"data": {"gpu_x": {"regions_with_capacity_available": ["r"]}}})
     assert launch.wait_capacity(["gpu_x"], 1, 1)
     r = rows(ev)

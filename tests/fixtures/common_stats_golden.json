@@ -1,5 +1,5 @@
 {
- "about": "Exact outputs of studygate.common.stats on small synthetic inputs, recorded once; tests compare with == (NaN equal to NaN).",
+ "about": "Exact outputs of interplab.common.stats on small synthetic inputs, recorded once; tests compare with == (NaN equal to NaN).",
  "auc": {
   "all_ties": {
    "nan_empty": 0.5,

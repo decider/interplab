@@ -6,7 +6,7 @@ import urllib.error
 
 import pytest
 
-from studygate.infra import lambda_session as ls
+from interplab.infra import lambda_session as ls
 
 
 def listing(price=429):

@@ -54,15 +54,15 @@ PLACEHOLDER = re.compile(r"(?i)x{3,}|your[-_]?(?:key|token|secret|password)|dumm
 ZERO_WIDTH = re.compile("[\u200b-\u200d\ufeff\u2060]")
 
 # The address given to the one commit: a placeholder, not a mailbox.
-AUTHOR_NAME = "studygate authors"
-AUTHOR_EMAIL = "studygate-authors@noreply.invalid"
+AUTHOR_NAME = "interplab authors"
+AUTHOR_EMAIL = "interplab-authors@noreply.invalid"
 
 # The allow list. An entry lets one rule pass on the files its glob matches (``*`` also crosses ``/``), and only for
 # matched text that fully matches ``value`` when ``value`` is given. Keep it narrow; each entry says why.
 ALLOW = [
     {"rule": "email", "path": "*", "value": re.escape(AUTHOR_EMAIL),
      "why": "the placeholder no-reply address of the one commit"},
-    {"rule": "model_name", "path": "studygate/common/llm.py",
+    {"rule": "model_name", "path": "interplab/common/llm.py",
      "why": "the price table: prices are per model, so the table names its two models"},
     {"rule": "model_name", "path": "tests/test_common_llm.py", "why": "tests of the price table"},
     {"rule": "model_name", "path": "tests/fixtures/common_llm_golden.json", "why": "golden numbers of the price table"},
@@ -78,7 +78,7 @@ ALLOW = [
      "why": "the default account of the rented machine image, not a person"},
     {"rule": "home_path", "path": "tests/test_jupyter_term.py", "value": r"/home/user",
      "why": "a regular expression in a test that asserts no session path leaks into a log"},
-    {"rule": "home_path", "path": "studygate/infra/lambda_session.py", "value": r"/root/",
+    {"rule": "home_path", "path": "interplab/infra/lambda_session.py", "value": r"/root/",
      "why": "the boot script runs as the root account of the rented machine and names its uv and cache folders"},
     {"rule": "home_path", "path": "tests/test_jupyter_term.py", "value": r"/root/",
      "why": "a regular expression in a test that asserts no session path leaks into a log"},

@@ -1,4 +1,4 @@
-"""The experiment framework (studygate/exp): validator, lifecycle, waves, resume, early cancel, locks, evaluators, the
+"""The experiment framework (interplab/exp): validator, lifecycle, waves, resume, early cancel, locks, evaluators, the
 offline loader, explore, follow-ups, the pool backend at 1 and 2 GPUs on emulated hosts. No torch, no GPU, no paid
 calls (MockClient). The tiny-model tests are in test_exp_tiny.py."""
 import copy
@@ -8,19 +8,19 @@ import os
 import numpy as np
 import pytest
 
-from studygate.common import llm
-from studygate.common import stats
-from studygate.exp import ops as O
-from studygate.exp import rules as R
-from studygate.exp.analysis import neurons as N
-from studygate.exp.compute import LocalCompute, ApiCompute, PoolCompute, ExpAdapter
-from studygate.exp.evaluators import Score, make_evaluator
-from studygate.exp.experiment import load_experiment
-from studygate.exp.explore import create_followup, explore
-from studygate.exp.records import Study
-from studygate.exp.spec import SpecError, load_spec, locked_doc, locked_hash, parse, spec_hash
-from studygate.host import nm_exp_agent as AG
-from studygate.host import nm_exp_ops
+from interplab.common import llm
+from interplab.common import stats
+from interplab.exp import ops as O
+from interplab.exp import rules as R
+from interplab.exp.analysis import neurons as N
+from interplab.exp.compute import LocalCompute, ApiCompute, PoolCompute, ExpAdapter
+from interplab.exp.evaluators import Score, make_evaluator
+from interplab.exp.experiment import load_experiment
+from interplab.exp.explore import create_followup, explore
+from interplab.exp.records import Study
+from interplab.exp.spec import SpecError, load_spec, locked_doc, locked_hash, parse, spec_hash
+from interplab.host import nm_exp_agent as AG
+from interplab.host import nm_exp_ops
 
 PIN = {"repo": "trl-internal-testing/tiny-Qwen3ForCausalLM", "revision": "25bb9b8963688237e94750f6f3e48f1947d3c7a3"}
 BIG = {"repo": "Qwen/Qwen3-32B", "revision": "9216db5781bf21249d130ec9da846c4624c16137"}
@@ -51,7 +51,7 @@ def gpu_doc(**over):
 
 
 STUDY_PY = '''
-from studygate.exp.experiment import Experiment
+from interplab.exp.experiment import Experiment
 
 
 class Study(Experiment):
@@ -321,7 +321,7 @@ def test_health_check_cancels_early(tmp_path):
                   generation=dict(max_new_tokens=50, max_turns=3, pilot_longest_message_tokens=20),
                   health=[dict(metric="cut_at_cap_share", max=0.1, after_units=2)])
     py = '''
-from studygate.exp.experiment import Experiment
+from interplab.exp.experiment import Experiment
 
 
 class Study(Experiment):
@@ -463,7 +463,7 @@ def test_offline_loader_explore_and_followup(tmp_path):
     # follow-up: inherits the spec, adds one op, runs on the parent's saved outputs
     fp = create_followup(sp, "demo_f1", dict(name="again", op="echo", args=dict(flag=1)))
     with open(os.path.join(os.path.dirname(fp), "study.py"), "w") as fh:
-        fh.write("from studygate.exp.experiment import Experiment\n\n\nclass Study(Experiment):\n"
+        fh.write("from interplab.exp.experiment import Experiment\n\n\nclass Study(Experiment):\n"
                  "    def analyze(self, data):\n        return dict(measures=dict(n_ok=len(data.done())))\n")
     fe = load_experiment(fp, raw=str(tmp_path / "raw" / "demo_f1"), log=quiet)
     assert fe.spec.question == exp.spec.question and [o.name for o in fe.spec.ops] == ["e", "again"]
@@ -506,14 +506,14 @@ def toy_op(monkeypatch):
     monkeypatch.setitem(O.OPS, "toy", O.OpSpec("toy"))
     monkeypatch.setitem(nm_exp_ops.OPS, "toy", toy)
     yield
-    from studygate.infra import gpu_pool_toy as TOY
+    from interplab.infra import gpu_pool_toy as TOY
     for h in list(TOY.ToyBackend.HOSTS.values()):
         h.kill()
     TOY.ToyBackend.HOSTS.clear()
 
 
 POOL_STUDY = '''
-from studygate.exp.experiment import Experiment
+from interplab.exp.experiment import Experiment
 
 
 class Study(Experiment):
@@ -531,8 +531,8 @@ class Study(Experiment):
 
 
 def pool_compute(tmp_path, max_gpus, schedule, **over):
-    from studygate.infra import gpu_pool_toy as TOY
-    from studygate.smoke import common
+    from interplab.infra import gpu_pool_toy as TOY
+    from interplab.smoke import common
     cfg = common.smoke_config({"job.handler_modules": ["nm_exp_ops"], "job.poll_seconds": 0.05,
                                "job.idle_minutes": 5})
     gate = TOY.CapacityGate(schedule, wait_s=0.2)
@@ -610,7 +610,7 @@ def test_pool_health_cancel_cuts_the_running_batch_and_keeps_finished_units(tmp_
     assert out["cancelled"].startswith("health check failed: error_share = 1")
     w = comp.pool.workers["w01"]
     assert w.reason == "cancelled" and w.state == "closed" and w.batches == 1 and len(launches) == 1
-    from studygate.host import nm_orders
+    from interplab.host import nm_orders
     assert nm_orders.CUT_NAME in w.hs.sent
     assert os.path.exists(os.path.join(exp.raw.root, "CANCEL"))
     q = comp.pool.queue
@@ -623,7 +623,7 @@ def test_exp_adapter_orders():
     ad = ExpAdapter(cfg=None)
     u = dict(unit_id="w000_u0001", op="record", args=dict(texts=["x"]), arm="a", seed=3)
     o = ad.make_order([u])
-    from studygate.infra.gpu_pool import part_for
+    from interplab.infra.gpu_pool import part_for
     pf = part_for("w000_u0001")
     assert o["kind"] == "exp_ops" and o["args"]["units"][0]["part"] == pf
     assert ad.unit_results(u) == [pf + ".json", pf + ".npz"]
@@ -634,14 +634,14 @@ def test_exp_adapter_orders():
 
 def test_local_compute_saves_results_as_the_host_does(tmp_path, monkeypatch):
     """A result field the host writer refuses must fail the CPU smoke, not the first paid unit."""
-    from studygate.exp.compute import host_roundtrip
+    from interplab.exp.compute import host_roundtrip
     assert host_roundtrip(dict(a=np.float32(1.5), b=np.bool_(True))) == dict(a=1.5, b=True)
     with pytest.raises(TypeError):
         host_roundtrip(dict(a=object()))
     with pytest.raises(ValueError):
         host_roundtrip(dict(a=float("nan")))
     monkeypatch.setattr(nm_exp_ops, "op_echo", lambda unit, ctx: (dict(bad=object()), None))
-    from studygate.exp.records import RawStore
+    from interplab.exp.records import RawStore
     raw = RawStore(str(tmp_path / "r"))
     with pytest.raises(TypeError):
         LocalCompute().submit([dict(unit_id="u0", op="echo", arm="a", args={})], raw)
@@ -649,7 +649,7 @@ def test_local_compute_saves_results_as_the_host_does(tmp_path, monkeypatch):
 
 
 def test_raw_store_reads_are_cached_but_see_changes(tmp_path):
-    from studygate.exp.records import RawStore
+    from interplab.exp.records import RawStore
     raw = RawStore(str(tmp_path / "r"))
     raw.write_wave(0, [dict(unit_id="u0", op="echo")])
     assert len(raw.waves()[0]) == 1
@@ -676,7 +676,7 @@ def test_health_check_is_throttled_but_catches_a_broken_run_at_once(tmp_path):
 INPUT_STUDY = '''
 import os
 
-from studygate.exp.experiment import Experiment
+from interplab.exp.experiment import Experiment
 
 
 class Study(Experiment):
@@ -689,8 +689,8 @@ class Study(Experiment):
 
 
 def test_validate_names_the_missing_input(tmp_path, monkeypatch, capsys):
-    from studygate.exp import cli
-    monkeypatch.setenv("STUDYGATE_TEST", "1")
+    from interplab.exp import cli
+    monkeypatch.setenv("INTERPLAB_TEST", "1")
     monkeypatch.setenv("DEMO_SOURCE_RAW", str(tmp_path / "nowhere"))
     spec = make_study(tmp_path, cpu_doc(), INPUT_STUDY, sid="needs_input")
     e = load_experiment(spec, raw=str(tmp_path / "raw"), log=quiet)
@@ -705,8 +705,8 @@ def test_validate_names_the_missing_input(tmp_path, monkeypatch, capsys):
 
 
 def test_validate_reports_a_check_inputs_that_crashes(tmp_path, monkeypatch, capsys):
-    from studygate.exp import cli
-    monkeypatch.setenv("STUDYGATE_TEST", "1")
+    from interplab.exp import cli
+    monkeypatch.setenv("INTERPLAB_TEST", "1")
     crash = INPUT_STUDY.replace('src = os.environ.get("DEMO_SOURCE_RAW", "")', 'raise RuntimeError("planted")')
     spec = make_study(tmp_path, cpu_doc(), crash, sid="crashes")
     rc = cli.cmd_validate(type("A", (), dict(spec=spec))())
@@ -832,7 +832,7 @@ def test_host_model_rule_in_run_mode_and_skipped_locally(tmp_path):
 def test_a_gpu_study_that_names_no_model_is_told_which_one_the_host_would_load(tmp_path):
     """No rule refuses a gpu spec without models.run, and the host then loads its config's default model. The study
     still validates, but it now carries a warning that names that model, so nobody rents a GPU for the wrong one."""
-    from studygate.exp import rules as R
+    from interplab.exp import rules as R
     doc = gpu_doc()
     doc.pop("models")
     exp = exp_for(tmp_path, make_study(tmp_path, doc, sid="nomodel"))
@@ -877,8 +877,8 @@ def test_a_second_smoke_runs_its_units_again_and_sees_a_change(tmp_path):
 def test_a_smoke_that_does_not_finish_leaves_no_pass_behind(tmp_path, monkeypatch):
     """A smoke run that is killed (a timeout, Ctrl-C) or dies where nothing catches it once left the earlier receipt in
     place: passed, for the same spec hash, so a paid run would have accepted it for code that had not run."""
-    from studygate.exp import cli
-    from studygate.exp.experiment import SMOKE_UNFINISHED
+    from interplab.exp import cli
+    from interplab.exp.experiment import SMOKE_UNFINISHED
     spec = make_study(tmp_path, cpu_doc())
     folder = os.path.dirname(spec)
     exp = exp_for(tmp_path, spec)
@@ -903,7 +903,7 @@ def test_a_smoke_that_does_not_finish_leaves_no_pass_behind(tmp_path, monkeypatc
     def smoke(self, compute=None, pool_local=False, host_pass_skipped=False):
         raise KeyboardInterrupt()          # the study's own preparation dies before the framework's smoke starts
 """)
-    monkeypatch.setenv("STUDYGATE_EXP_RAW", str(tmp_path / "raw"))
+    monkeypatch.setenv("INTERPLAB_EXP_RAW", str(tmp_path / "raw"))
     with pytest.raises(KeyboardInterrupt):
         cli.main(["smoke", spec])
     r = exp_for(tmp_path, spec).record.smoke_receipt()

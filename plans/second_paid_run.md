@@ -21,7 +21,7 @@ rented GPU?
 | `exp_demo` | 12 lists of numbers (treatment) and 12 plain sentences (control) | 24 | the built-in `record` operation, in two waves, on the warm host |
 
 **How it runs.** One command, from a clean export of the final commit with a fresh Python environment:
-`python -m studygate.exp chain studies/surprisal_demo/study.json studies/length_demo/study.json
+`python -m interplab.exp chain studies/surprisal_demo/study.json studies/length_demo/study.json
 studies/exp_demo/study.json --backend lambda --allow-launch --wait-capacity 30 --keep-going`. `exp_demo` goes last, so
 that nothing depends on it.
 

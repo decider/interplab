@@ -16,12 +16,12 @@ same study run again, and releasing it mid-run does not stop the GPU. The option
 the bill.
 
 The ledger is data, not a hand-edited table. Each entry is one small JSON file, so two agents never edit the same file.
-The code is `studygate/ledger/`; it uses only the Python standard library. The lock that stops two processes from
+The code is `interplab/ledger/`; it uses only the Python standard library. The lock that stops two processes from
 reserving at once uses `fcntl`, so the ledger needs Linux or macOS.
 
 ## Where it lives
 
-The folder is `$STUDYGATE_LEDGER`, or `ledger/` in the kit root. Every command also takes `--root DIR`.
+The folder is `$INTERPLAB_LEDGER`, or `ledger/` in the kit root. Every command also takes `--root DIR`.
 
 | Path | What it is |
 |---|---|
@@ -46,17 +46,17 @@ has more than four decimals, or is above 1,000,000,000. A step id must be a non-
 Run them from the kit root.
 
 ```
-python -m studygate.ledger init --ceiling 20          # once; writes config.json
-python -m studygate.ledger reserve --step demo --usd 3.50 --note "worst case from cost"
-python -m studygate.ledger settle --step demo --usd 2.44 --receipt runs/demo/receipt.json
-python -m studygate.ledger release --step demo         # a reservation you did not use
-python -m studygate.ledger total [--json]              # settled, in flight, ceiling, headroom
-python -m studygate.ledger render                      # writes ledger/LEDGER.md
-python -m studygate.ledger check                       # non-zero if something is wrong
-python -m studygate.ledger init --raise-to 40          # the user's decision only; leaves a trace row
+python -m interplab.ledger init --ceiling 20          # once; writes config.json
+python -m interplab.ledger reserve --step demo --usd 3.50 --note "worst case from cost"
+python -m interplab.ledger settle --step demo --usd 2.44 --receipt runs/demo/receipt.json
+python -m interplab.ledger release --step demo         # a reservation you did not use
+python -m interplab.ledger total [--json]              # settled, in flight, ceiling, headroom
+python -m interplab.ledger render                      # writes ledger/LEDGER.md
+python -m interplab.ledger check                       # non-zero if something is wrong
+python -m interplab.ledger init --raise-to 40          # the user's decision only; leaves a trace row
 ```
 
-Rules the code enforces, for commands and calls that go through `studygate.ledger`:
+Rules the code enforces, for commands and calls that go through `interplab.ledger`:
 
 - `reserve` refuses (and exits non-zero) if settled + in flight + the new amount would pass the ceiling.
 - A step may have one open reservation. `reserve --add` raises it (the ceiling is still checked).
@@ -69,19 +69,19 @@ Rules the code enforces, for commands and calls that go through `studygate.ledge
 - The ceiling moves only through `init --raise-to`, which must be above the old value and writes a trace row.
 
 What the code cannot enforce: the ledger is ordinary files. A row written by hand, another `--root` or
-`STUDYGATE_LEDGER`, or an edit of `config.json` skips these checks. A hand edit of the ceiling leaves no trace row, and
+`INTERPLAB_LEDGER`, or an edit of `config.json` skips these checks. A hand edit of the ceiling leaves no trace row, and
 `check` does not notice it. The lock works between processes on one machine's disk.
 
 ## Worked example
 
 ```
-$ python -m studygate.ledger init --ceiling 20
+$ python -m interplab.ledger init --ceiling 20
 ceiling is now 20.0000 USD
-$ python -m studygate.ledger reserve --step demo --usd 3.50
+$ python -m interplab.ledger reserve --step demo --usd 3.50
 reserved 3.5000 USD for demo; headroom 16.5000 USD
-$ python -m studygate.ledger settle --step demo --usd 2.44
+$ python -m interplab.ledger settle --step demo --usd 2.44
 settled 2.4400 USD for demo; headroom 17.5600 USD
-$ python -m studygate.ledger total
+$ python -m interplab.ledger total
 settled   2.4400 USD
 in flight 0.0000 USD
 ceiling   20.0000 USD
@@ -100,16 +100,16 @@ the one line nothing may cross. An overrun message from `settle` goes to the use
 
 ## How it fits the run loop
 
-1. Design the study and check it: `python -m studygate.exp validate studies/<id>/study.json`.
-2. Get the worst case: `python -m studygate.exp cost studies/<id>/study.json`. Read `worst_case_usd`. It is the GPU
+1. Design the study and check it: `python -m interplab.exp validate studies/<id>/study.json`.
+2. Get the worst case: `python -m interplab.exp cost studies/<id>/study.json`. Read `worst_case_usd`. It is the GPU
    limit (minutes x highest hourly price x GPUs) plus every API cap.
 3. Get the user's yes for that amount.
-4. `python -m studygate.ledger reserve --step <id> --usd <worst_case_usd>`. If it refuses, stop.
+4. `python -m interplab.ledger reserve --step <id> --usd <worst_case_usd>`. If it refuses, stop.
 5. Run the study. A paid `run` checks that the reservation exists and covers the worst case.
-6. Read the real cost from the receipts the run wrote, then `python -m studygate.ledger settle --step <id> --usd <cost>
+6. Read the real cost from the receipts the run wrote, then `python -m interplab.ledger settle --step <id> --usd <cost>
    --receipt <file>`. After a paid run the command prints the `settle` line to use. If the run never started, `release`
    instead.
-7. `python -m studygate.ledger check` and `render`.
+7. `python -m interplab.ledger check` and `render`.
 
 **What to settle.** A study's own receipt (`studies/<id>/receipts/costs.jsonl`) holds its seconds on the GPU plus its API
 calls. On a shared or warm host, the machine's boot, idle waits and close are in the host's bill and in no study's
@@ -123,5 +123,5 @@ boot, idle and close time, and no study's receipt held it
 until the instance was seen gone) and the hourly price. The provider's invoice is the final word on cost. Settle from the
 receipts, then compare with the invoice when it arrives.
 
-Python callers can use `studygate.ledger.api`: `reserved_usd(step)`, `settled_usd()`, `in_flight_usd()`,
+Python callers can use `interplab.ledger.api`: `reserved_usd(step)`, `settled_usd()`, `in_flight_usd()`,
 `headroom_usd()`, `reserve(...)` and `settle(...)`. Each takes an optional `root=`.

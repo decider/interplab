@@ -1,22 +1,22 @@
-"""studygate/doctor.py: the setup check reports what is missing, never prints a key's value, and its exit code says
+"""interplab/doctor.py: the setup check reports what is missing, never prints a key's value, and its exit code says
 whether the free quickstart can run. No network: the tiny model lookup is patched."""
 import json
 
 import pytest
 
-from studygate import doctor as DR
+from interplab import doctor as DR
 
 FAKE_KEYS = {"LAMBDA_CLOUD_API": "fake-gpu-key-VALUE-1111", "HF_TOKEN": "hf_fakeTOKENvalue2222",
-             "STUDYGATE_ANTHROPIC_KEY": "sk-fake-judge-VALUE-3333"}
+             "INTERPLAB_ANTHROPIC_KEY": "sk-fake-judge-VALUE-3333"}
 
 
 @pytest.fixture
 def quiet_env(monkeypatch, tmp_path):
     """No key variable, a temp settings file and ledger folder, and a tiny model that is 'in the cache'."""
-    for v in list(FAKE_KEYS) + ["STUDYGATE_HF_DATASET", "STUDYGATE_MAX_INSTANCES", "STUDYGATE_LAMBDA_SSH_KEY"]:
+    for v in list(FAKE_KEYS) + ["INTERPLAB_HF_DATASET", "INTERPLAB_MAX_INSTANCES", "INTERPLAB_LAMBDA_SSH_KEY"]:
         monkeypatch.delenv(v, raising=False)
-    monkeypatch.setenv("STUDYGATE_SETTINGS", str(tmp_path / "settings.json"))
-    monkeypatch.setenv("STUDYGATE_LEDGER", str(tmp_path / "ledger"))
+    monkeypatch.setenv("INTERPLAB_SETTINGS", str(tmp_path / "settings.json"))
+    monkeypatch.setenv("INTERPLAB_LEDGER", str(tmp_path / "ledger"))
     monkeypatch.setattr(DR, "tiny_in_cache", lambda pin: str(tmp_path / "snapshot"))
     return tmp_path
 
@@ -37,9 +37,9 @@ def test_a_missing_tiny_model_is_a_problem_with_the_fix(quiet_env, monkeypatch):
     d = DR.collect()
     assert d["tiny_model"]["in_cache"] is False
     hits = [p for p in d["problems"] if "tiny test model" in p]
-    assert len(hits) == 1 and "python -m studygate.doctor --fetch-tiny" in hits[0]
+    assert len(hits) == 1 and "python -m interplab.doctor --fetch-tiny" in hits[0]
     assert d["ready"]["quickstart"] is False
-    assert "python -m studygate.doctor --fetch-tiny" in DR.render(d)
+    assert "python -m interplab.doctor --fetch-tiny" in DR.render(d)
 
 
 def test_fetch_tiny_downloads_when_missing_and_reports_a_failure(quiet_env, monkeypatch):
@@ -88,10 +88,10 @@ def test_readiness_follows_the_variables(quiet_env, monkeypatch):
     assert r["paid_gpu"] is (not DR.collect()["problems"]) and r["results_upload"] is False
     monkeypatch.setenv("HF_TOKEN", FAKE_KEYS["HF_TOKEN"])
     assert DR.collect()["ready"]["results_upload"] is False         # a token alone is not enough: no dataset named
-    monkeypatch.setenv("STUDYGATE_HF_DATASET", "someone/private-data")
+    monkeypatch.setenv("INTERPLAB_HF_DATASET", "someone/private-data")
     d = DR.collect()
     assert d["ready"]["results_upload"] is True and d["settings"]["hf_dataset"] == "someone/private-data"
-    monkeypatch.setenv("STUDYGATE_ANTHROPIC_KEY", FAKE_KEYS["STUDYGATE_ANTHROPIC_KEY"])
+    monkeypatch.setenv("INTERPLAB_ANTHROPIC_KEY", FAKE_KEYS["INTERPLAB_ANTHROPIC_KEY"])
     assert DR.collect()["ready"]["llm_judges"] is True
 
 
@@ -118,7 +118,7 @@ def test_render_sections_and_what_you_can_do(quiet_env):
     for part in ("Setup check", "Accounts (names only; values are never shown)", "Budget ledger", "What you can do now",
                  "free quickstart", "paid GPU runs", "LLM judges"):
         assert part in text
-    assert "not set LAMBDA_CLOUD_API" in text and "python -m studygate.ledger init --ceiling" in text
+    assert "not set LAMBDA_CLOUD_API" in text and "python -m interplab.ledger init --ceiling" in text
 
 
 def test_main_exit_code_is_zero_when_the_quickstart_can_run_else_one(quiet_env, monkeypatch, capsys):

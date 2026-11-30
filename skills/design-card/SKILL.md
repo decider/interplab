@@ -18,7 +18,7 @@ trust. So before you write any code, show the user one screen and settle the ope
    - **Primary measure:** exactly one. Everything else is exploratory.
    - **Bar:** a number the primary measure must reach, written now.
    - **Stop rule:** what counts as a clean negative, and what is then skipped.
-   - **Cost range:** expected and worst case, from `python -m studygate.exp cost SPEC` once a spec exists, or from a
+   - **Cost range:** expected and worst case, from `python -m interplab.exp cost SPEC` once a spec exists, or from a
      hand estimate that you label as one. Name the GPU type, `max_minutes` and each judge cap.
    - **Controls:** what each arm is compared against, on identical text. With the `detection` rule pack on, a detection
      claim needs harmless twins and the base model.
@@ -32,7 +32,7 @@ trust. So before you write any code, show the user one screen and settle the ope
 
 - One primary measure, one bar, one stop rule. If the card has two bars, split the study.
 - The worst case is under the step's cap and under the ledger headroom
-  (`python -m studygate.ledger total`).
+  (`python -m interplab.ledger total`).
 - Every piece the design needs exists (an op, a grader, a loader). If one is missing, say so on the card and cost
   building it first; do not cost a design on a mode that does not exist.
 - For a pilot of about 10 USD or less, a [plan note](../../plans/PLAN_NOTE_TEMPLATE.md) can replace the card.

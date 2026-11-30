@@ -15,7 +15,7 @@ Copy it when your study asks questions with a known answer.
 """
 import os
 
-from studygate.exp.experiment import Experiment
+from interplab.exp.experiment import Experiment
 
 
 class Study(Experiment):

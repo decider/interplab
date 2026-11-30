@@ -1,4 +1,4 @@
-"""Test runs and real runs of one study are kept apart (studygate/exp/experiment.py: ``mode_problems``, ``clear_test``).
+"""Test runs and real runs of one study are kept apart (interplab/exp/experiment.py: ``mode_problems``, ``clear_test``).
 
 A run only sends units that have no result yet. So without this guard a paid run that follows a free test run of the
 same study would count the tiny model's results as done, spend nothing and analyze test data."""
@@ -8,11 +8,11 @@ import shutil
 
 import pytest
 
-from studygate.exp import chain as C
-from studygate.exp import experiment as E
-from studygate.exp.compute import LocalCompute
-from studygate.exp.experiment import load_experiment
-from studygate.exp.spec import SpecError
+from interplab.exp import chain as C
+from interplab.exp import experiment as E
+from interplab.exp.compute import LocalCompute
+from interplab.exp.experiment import load_experiment
+from interplab.exp.spec import SpecError
 from tests.study_copy import copy_study
 
 KIT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -24,7 +24,7 @@ def study(tmp_path, monkeypatch):
     """A copy of the demo study with its own raw store, already smoked; the test switch is on."""
     pytest.importorskip("torch")
     pytest.importorskip("transformers")
-    monkeypatch.setenv("STUDYGATE_TEST", "1")
+    monkeypatch.setenv("INTERPLAB_TEST", "1")
     folder = tmp_path / "studies" / "exp_demo"
     copy_study(os.path.join(KIT, "studies", "exp_demo"), folder)
     spec, raw = str(folder / "study.json"), str(tmp_path / "raw" / "exp_demo")
@@ -37,11 +37,11 @@ def rules(problems):
 
 
 def test_run_mode_follows_the_test_switch(monkeypatch):
-    monkeypatch.setenv("STUDYGATE_TEST", "1")
+    monkeypatch.setenv("INTERPLAB_TEST", "1")
     assert E.run_mode() == "test"
-    monkeypatch.setenv("STUDYGATE_TEST", "0")
+    monkeypatch.setenv("INTERPLAB_TEST", "0")
     assert E.run_mode() == "real"
-    monkeypatch.delenv("STUDYGATE_TEST")
+    monkeypatch.delenv("INTERPLAB_TEST")
     assert E.run_mode() == "real"
 
 
@@ -68,7 +68,7 @@ def test_a_test_run_marks_the_lock_and_the_store_and_can_be_resumed(study):
 def test_a_real_run_is_refused_on_top_of_a_test_run(study, monkeypatch):
     spec, raw = study
     load_experiment(spec, raw=raw, **QUIET).run(LocalCompute())
-    monkeypatch.delenv("STUDYGATE_TEST")
+    monkeypatch.delenv("INTERPLAB_TEST")
     exp = load_experiment(spec, raw=raw, **QUIET)
     found = [p for p in exp.problems("run", test_model_ok=True) if p.rule == "run_mode"]
     assert len(found) == 1 and "clear-test" in found[0].message and "test run" in found[0].message
@@ -81,11 +81,11 @@ def test_a_real_run_is_refused_on_top_of_a_test_run(study, monkeypatch):
 
 def test_a_test_run_is_refused_on_top_of_a_real_run(study, monkeypatch):
     spec, raw = study
-    monkeypatch.delenv("STUDYGATE_TEST")
+    monkeypatch.delenv("INTERPLAB_TEST")
     exp = load_experiment(spec, raw=raw, **QUIET)
     exp.run(LocalCompute())                              # no switch: this counts as a real run
     assert exp.stored_modes() == dict(lock="real", store="real")
-    monkeypatch.setenv("STUDYGATE_TEST", "1")
+    monkeypatch.setenv("INTERPLAB_TEST", "1")
     again = load_experiment(spec, raw=raw, **QUIET)
     found = [p for p in again.problems("run", test_model_ok=True) if p.rule == "run_mode"]
     assert len(found) == 1 and "real run" in found[0].message and "smoke" in found[0].message
@@ -107,7 +107,7 @@ def test_clear_test_moves_the_test_run_aside_and_keeps_the_smoke_receipt(study, 
     assert sorted(os.listdir(os.path.join(dest, "record"))) == ["RESULTS.md", "lock.json", "receipts", "results"]
     assert not os.path.exists(raw)
     assert sorted(n for n in os.listdir(folder) if not n.startswith("__")) == ["smoke_receipt.json", "study.json", "study.py"]
-    monkeypatch.delenv("STUDYGATE_TEST")
+    monkeypatch.delenv("INTERPLAB_TEST")
     fresh = load_experiment(spec, raw=raw, **QUIET)
     assert fresh.stored_modes() == dict(lock=None, store=None) and fresh.mode_problems() == []
     assert fresh.clear_test() is None
@@ -150,7 +150,7 @@ def test_the_analysis_and_the_report_say_when_the_numbers_are_a_test_run(study, 
     short = text.split("## Setup")[0]
     assert "**This is a test run**" in short and "They are not results" in short
     # a real run's report carries no such line
-    monkeypatch.delenv("STUDYGATE_TEST")
+    monkeypatch.delenv("INTERPLAB_TEST")
     other = os.path.join(os.path.dirname(raw), "real_store")
     for name in ("results", "receipts"):                 # a fresh record: no lock and no data of the test run
         shutil.rmtree(os.path.join(os.path.dirname(spec), name), ignore_errors=True)
@@ -163,16 +163,16 @@ def test_the_analysis_and_the_report_say_when_the_numbers_are_a_test_run(study, 
 def test_a_chain_refuses_up_front_when_a_link_holds_a_test_run(study, monkeypatch):
     spec, raw = study
     load_experiment(spec, raw=raw, **QUIET).run(LocalCompute())
-    monkeypatch.delenv("STUDYGATE_TEST")
-    monkeypatch.setenv("STUDYGATE_EXP_RAW", os.path.dirname(raw))
+    monkeypatch.delenv("INTERPLAB_TEST")
+    monkeypatch.setenv("INTERPLAB_EXP_RAW", os.path.dirname(raw))
     msgs = C.link_problems(spec, "lambda", first=True, no_ledger=True)
     assert any("run_mode" in m and "clear-test" in m for m in msgs)
 
 
 def test_the_clear_test_command(study, capsys):
-    from studygate.exp import cli
+    from interplab.exp import cli
     spec, raw = study
-    os.environ["STUDYGATE_EXP_RAW"] = os.path.dirname(raw)
+    os.environ["INTERPLAB_EXP_RAW"] = os.path.dirname(raw)
     assert cli.main(["clear-test", spec]) == 0
     assert "nothing to clear" in capsys.readouterr().out
     assert cli.main(["run", spec, "--backend", "local"]) == 0

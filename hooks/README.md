@@ -1,6 +1,6 @@
 # The launch gate: an optional hook for your coding agent
 
-`python -m studygate.exp run --backend lambda` checks the budget ledger before it rents a GPU. But that check is a rule
+`python -m interplab.exp run --backend lambda` checks the budget ledger before it rents a GPU. But that check is a rule
 your agent follows: the `--no-ledger` flag skips it, and a lower-level launcher does not ask at all. This folder holds a
 small hook that narrows those gaps for agent tools that run hooks before shell commands. It is a seatbelt against
 mistakes, not a wall against a script that sets out to get past it.
@@ -8,8 +8,8 @@ mistakes, not a wall against a script that sets out to get past it.
 **What it does.** Before the agent runs any shell command, its tool sends the command to `hooks/launch_gate.py`. The
 gate reads the command's text. It lets every free command through. It blocks a command that would rent a GPU when:
 
-- the command passes `--no-ledger`, or sets, or may set, `STUDYGATE_LEDGER`, `STUDYGATE_SETTINGS` or
-  `STUDYGATE_MAX_INSTANCES` earlier on the same line. That covers these named forms: `NAME=`, `NAME+=`, `export`,
+- the command passes `--no-ledger`, or sets, or may set, `INTERPLAB_LEDGER`, `INTERPLAB_SETTINGS` or
+  `INTERPLAB_MAX_INSTANCES` earlier on the same line. That covers these named forms: `NAME=`, `NAME+=`, `export`,
   `printf -v NAME`, `read NAME`, any other word that holds the name, and a wrapper (`bash -c`, `sh -c`, `env ... sh -c`,
   `eval`) whose wrapped command runs with the variable too. It also covers `source FILE`, `. FILE`, `set -a`,
   `env $(...)`, `export $N=...`, and a shell told to read a file first (`BASH_ENV=`, `ENV=`, `--rcfile`,
@@ -19,9 +19,9 @@ gate reads the command's text. It lets every free command through. It blocks a c
   the host's record says it is rented;
 - a study it names has no reservation in the ledger as large as its worst case. Every study of a `chain` is checked.
   For `interactive` the gate also asks for the whole worst case, though the command itself needs only its `--max-usd`;
-- it uses a lower-level launcher, which checks neither the design nor the ledger. `studygate.core.launch start`,
-  `studygate.infra.lambda_session launch` and `studygate.infra.shared_host start` are always blocked, even for an
-  emulated host. `studygate.infra.gpu_pool run` is blocked unless every backend it names is `local` or `fake-lambda`;
+- it uses a lower-level launcher, which checks neither the design nor the ledger. `interplab.core.launch start`,
+  `interplab.infra.lambda_session launch` and `interplab.infra.shared_host start` are always blocked, even for an
+  emulated host. `interplab.infra.gpu_pool run` is blocked unless every backend it names is `local` or `fake-lambda`;
 - the launch is written as Python code (`python -c`, a here-document or code piped into Python) that names the rented
   backend in a string, calls a launcher, or runs a module or a command line it builds (`runpy`, `os.system`,
   `subprocess`).
@@ -47,14 +47,14 @@ The words of `--amend` may not run a command (`$(...)`, a backtick) or name a va
 
 - A paid launch must not share a line with `set -a; . ./.env; set +a` or `source .venv/bin/activate`: the gate cannot
   see what a sourced file sets. Export the keys in your shell before you start the agent (or in your shell profile),
-  and call `.venv/bin/python -m studygate.exp run ...` or `uv run python -m studygate.exp run ...` instead of
+  and call `.venv/bin/python -m interplab.exp run ...` or `uv run python -m interplab.exp run ...` instead of
   activating the environment.
 - In a `run` or `chain` command, a study path that holds `$HOME` or another variable is refused, on every backend.
   Write the path out.
 
 It reads through the usual wrappers: a command handed to `bash -c`, `sh -c`, `eval`, `env -S` or `ssh`, an option cut
 short to its first letters, a line continued with a backslash, the package's other entry points
-(`studygate/exp/cli.py`, `studygate/exp/__main__.py`, the folder `studygate/exp/`), and `cd studygate && python -m exp
+(`interplab/exp/cli.py`, `interplab/exp/__main__.py`, the folder `interplab/exp/`), and `cd interplab && python -m exp
 run`. A command that names `--backend` more than once is judged on every value.
 
 The agent sees the reason, for example: `refused by the launch gate (hooks/launch_gate.py): the budget ledger holds
@@ -67,9 +67,9 @@ can. These are the ways we know of (the same list is in [docs/LIMITS.md](../docs
   or by a tool other than the agent's shell, is not seen. Neither is one that uses an alias or a shell function
   defined in an earlier command or a sourced file, a variable set by an earlier command, or a file written and then
   run, on the same line or a later one (`echo ... > x.sh; bash x.sh`, `sh run.sh`, `python job.py`).
-- **Another copy of the package.** A copy or link made on the same line or earlier (`cp -r studygate/exp /tmp/e`,
-  `ln -s`), a `PYTHONPATH` that points at another copy, or a run from inside `studygate/exp` itself
-  (`cd studygate/exp && python cli.py run ...`) is not recognised. From inside the `studygate` folder only
+- **Another copy of the package.** A copy or link made on the same line or earlier (`cp -r interplab/exp /tmp/e`,
+  `ln -s`), a `PYTHONPATH` that points at another copy, or a run from inside `interplab/exp` itself
+  (`cd interplab/exp && python cli.py run ...`) is not recognised. From inside the `interplab` folder only
   `python -m exp`, `python exp/` and `python exp/cli.py` are read.
 - **Another folder.** `env -C DIR` runs the launch in another folder, so the gate may check a different `study.json`
   from the one that runs. A glob that matches a file named like an option or a study is not read either.
@@ -121,17 +121,17 @@ gate writes a note to standard error.
 ## Try it without an agent
 
 ```
-echo '{"tool_name": "Bash", "cwd": "'$PWD'", "tool_input": {"command": "python -m studygate.exp run studies/exp_demo/study.json --backend lambda --experimental --allow-launch --wait-capacity 30"}}' \
+echo '{"tool_name": "Bash", "cwd": "'$PWD'", "tool_input": {"command": "python -m interplab.exp run studies/exp_demo/study.json --backend lambda --experimental --allow-launch --wait-capacity 30"}}' \
   | python3 hooks/launch_gate.py; echo "exit $?"
 ```
 
 Run this in a copy of the kit, not in your real project: the steps below write ledger rows. With no ledger yet, the
-gate refuses and tells you to run `python -m studygate.ledger init --ceiling 10`. After that, and with no reservation
+gate refuses and tells you to run `python -m interplab.ledger init --ceiling 10`. After that, and with no reservation
 for `exp_demo`, it prints this refusal and `exit 2`:
 
 ```
-refused by the launch gate (hooks/launch_gate.py): the budget ledger holds 0.00 USD for step 'exp_demo'; this run's worst case is 1.29 USD. Reserve it first: python -m studygate.ledger reserve --step exp_demo --usd 1.29
+refused by the launch gate (hooks/launch_gate.py): the budget ledger holds 0.00 USD for step 'exp_demo'; this run's worst case is 1.29 USD. Reserve it first: python -m interplab.ledger reserve --step exp_demo --usd 1.29
 ```
 
-After `python -m studygate.ledger reserve --step exp_demo --usd 1.29` the same command prints `exit 0`. Add `--no-ledger`
+After `python -m interplab.ledger reserve --step exp_demo --usd 1.29` the same command prints `exit 0`. Add `--no-ledger`
 to the command and it prints `exit 2` again. Nothing is launched in any case: the gate only reads the command.

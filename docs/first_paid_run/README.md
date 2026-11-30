@@ -1,6 +1,6 @@
 # The kit's first paid run
 
-*This run used the kit's earlier name, `studykit`. Its logs keep that name as recorded; today the package is `studygate`.*
+*This run used the kit's first name, `studykit` (later `studygate`). Its logs keep that name as recorded; today the package is `interplab`.*
 
 *28 November 2026. The plan was written before any data: [plans/first_paid_run.md](../../plans/first_paid_run.md).
 The files in this folder are the run's own records, with the instance id, the region and local paths removed. Captured output is kept as it was; messages in it may use older wording ("the owner" for the person who runs the kit).*

@@ -1,4 +1,4 @@
-"""Torch-free test handlers for nm_job.py. Flat host code: no studygate imports, no work at import.
+"""Torch-free test handlers for nm_job.py. Flat host code: no interplab imports, no work at import.
 
 Kinds: echo (writes its args back) and parts (writes N parts, some binary). Each appends its order id to ran.log, so a
 test can see how often each order ran.

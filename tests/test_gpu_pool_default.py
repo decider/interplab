@@ -15,11 +15,11 @@ from unittest import mock
 
 import pytest
 
-from studygate.infra import gpu_pool as GP
-from studygate.infra import gpu_pool_toy as TOY
-from studygate.infra import gpu_transport as GT
-from studygate.infra import backends, gpu_session
-from studygate.smoke import common
+from interplab.infra import gpu_pool as GP
+from interplab.infra import gpu_pool_toy as TOY
+from interplab.infra import gpu_transport as GT
+from interplab.infra import backends, gpu_session
+from interplab.smoke import common
 
 PINNED = json.loads(r"""[
  [
@@ -27,7 +27,7 @@ PINNED = json.loads(r"""[
   true,
   "<PY>",
   "-m",
-  "studygate.core.launch",
+  "interplab.core.launch",
   "start",
   "--allow-launch",
   "--experimental",
@@ -69,7 +69,7 @@ PINNED = json.loads(r"""[
   true,
   "<PY>",
   "-m",
-  "studygate.infra.attach_controller",
+  "interplab.infra.attach_controller",
   "<ROOT>/sessions/<RUN>/session",
   "all_done",
   "--max-usd",
@@ -139,7 +139,7 @@ TYPES = ["gpu_1x_h100_pcie"]      # named as `gpu_pool run --gpu-types` would na
 
 @pytest.fixture(autouse=True)
 def no_type_setting(monkeypatch):
-    monkeypatch.delenv("STUDYGATE_LAUNCH_TYPES", raising=False)
+    monkeypatch.delenv("INTERPLAB_LAUNCH_TYPES", raising=False)
 
 
 def test_the_single_session_makes_the_pinned_launch_cap_and_close_calls(tmp_path):

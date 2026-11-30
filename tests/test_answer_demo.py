@@ -7,8 +7,8 @@ import pytest
 pytest.importorskip("torch")
 pytest.importorskip("transformers")
 
-from studygate.exp.compute import LocalCompute  # noqa: E402
-from studygate.exp.experiment import load_experiment  # noqa: E402
+from interplab.exp.compute import LocalCompute  # noqa: E402
+from interplab.exp.experiment import load_experiment  # noqa: E402
 from tests.study_copy import copy_study
 
 DEMO = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "studies", "answer_demo")
@@ -36,7 +36,7 @@ def test_answer_demo_units_are_paired_and_the_hint_names_the_answer(tmp_path):
 
 
 def test_answer_demo_end_to_end_on_the_tiny_model(tmp_path, monkeypatch):
-    monkeypatch.setenv("STUDYGATE_TEST", "1")
+    monkeypatch.setenv("INTERPLAB_TEST", "1")
     exp = _copy(tmp_path)
     assert exp.smoke()["passed"]
     out = exp.run(LocalCompute())

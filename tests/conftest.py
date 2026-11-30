@@ -1,12 +1,12 @@
 """Test setup for the kit's CPU tests.
 
 No test needs a GPU, a network or a key. A few need torch and the tiny test model in the local cache
-(``python -m studygate.doctor --fetch-tiny``).
+(``python -m interplab.doctor --fetch-tiny``).
 
-Guards (``studygate/common/pytest_guards.py``): a whole-suite run without torch refuses to start, and a run that
-skipped many tests for missing torch fails at the end (``STUDYGATE_ALLOW_NO_TORCH=1`` accepts it); a ``--basetemp``
+Guards (``interplab/common/pytest_guards.py``): a whole-suite run without torch refuses to start, and a run that
+skipped many tests for missing torch fails at the end (``INTERPLAB_ALLOW_NO_TORCH=1`` accepts it); a ``--basetemp``
 that holds a checkout or files no test run made is refused, because pytest deletes that folder when a run starts.
-A run also refuses to start in a checkout that a live paid run executes from (``studygate/common/live_lock.py``).
+A run also refuses to start in a checkout that a live paid run executes from (``interplab/common/live_lock.py``).
 
 Tests marked ``slow`` take 8 seconds or more; ``pytest -m "not slow"`` skips them.
 """
@@ -16,18 +16,18 @@ from pathlib import Path
 
 import pytest
 
-os.environ.setdefault("STUDYGATE_MAX_INSTANCES", "6")      # the tests were written for a limit of six GPU instances
-# The quickstart tells a new user to `export STUDYGATE_TEST=1`, and the suite is the next thing they run. A test that
+os.environ.setdefault("INTERPLAB_MAX_INSTANCES", "6")      # the tests were written for a limit of six GPU instances
+# The quickstart tells a new user to `export INTERPLAB_TEST=1`, and the suite is the next thing they run. A test that
 # needs the test switch sets it itself; a value left in the shell must not change what the other tests check (two
 # tests of the real API caller once failed for a new user only for this reason).
-os.environ.pop("STUDYGATE_TEST", None)
+os.environ.pop("INTERPLAB_TEST", None)
 
-from studygate.common import live_lock                      # noqa: E402
-from studygate.common import pytest_guards as PG            # noqa: E402
+from interplab.common import live_lock                      # noqa: E402
+from interplab.common import pytest_guards as PG            # noqa: E402
 
 KIT = Path(__file__).resolve().parent.parent
 SLOW_LIST = Path(__file__).with_name("slow_tests.txt")
-CREDENTIAL_VARS = ("LAMBDA_CLOUD_API", "HF_TOKEN", "HUGGING_FACE_HUB_TOKEN", "STUDYGATE_ANTHROPIC_KEY", "ANTHROPIC_API_KEY")
+CREDENTIAL_VARS = ("LAMBDA_CLOUD_API", "HF_TOKEN", "HUGGING_FACE_HUB_TOKEN", "INTERPLAB_ANTHROPIC_KEY", "ANTHROPIC_API_KEY")
 
 
 def pytest_sessionstart(session):
@@ -117,14 +117,14 @@ def _no_credentials(monkeypatch):
 def _private_capacity_cache(tmp_path, monkeypatch):
     """The launcher shares capacity reads through a cache file in the temp dir; a test must never read a real
     snapshot that a live run on this machine wrote, nor leave one behind."""
-    monkeypatch.setenv("STUDYGATE_CAPACITY_CACHE", str(tmp_path / "capacity_cache.json"))
+    monkeypatch.setenv("INTERPLAB_CAPACITY_CACHE", str(tmp_path / "capacity_cache.json"))
 
 
 @pytest.fixture(autouse=True)
 def _gpu_board_off_in_tests(monkeypatch):
     """A test must never reach a real board branch: the board is off for every test, and a test that wants one sets
-    ``STUDYGATE_GPU_BOARD`` to a local bare repository."""
-    monkeypatch.setenv("STUDYGATE_GPU_BOARD", "off")
+    ``INTERPLAB_GPU_BOARD`` to a local bare repository."""
+    monkeypatch.setenv("INTERPLAB_GPU_BOARD", "off")
 
 
 @pytest.fixture(autouse=True)
@@ -157,7 +157,7 @@ def _no_writes_to_example_study_records(tmp_path_factory, monkeypatch):
     the kit are redirected to a temp folder; an existing file is copied there on first use, so reads still see it."""
     import shutil
 
-    from studygate.exp import records
+    from interplab.exp import records
 
     shadow = tmp_path_factory.mktemp("record_shadow")
     real = records.Record.path

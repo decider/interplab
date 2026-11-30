@@ -1,4 +1,4 @@
-"""studygate/common/stats.py against outputs recorded once on small synthetic inputs (tests/fixtures/common_stats_golden.json).
+"""interplab/common/stats.py against outputs recorded once on small synthetic inputs (tests/fixtures/common_stats_golden.json).
 
 Every comparison is exact (``==`` on floats, NaN equal to NaN): a change must not move a reported number.
 """
@@ -9,7 +9,7 @@ import os
 import numpy as np
 import pytest
 
-from studygate.common import stats as S
+from interplab.common import stats as S
 
 G = json.load(open(os.path.join(os.path.dirname(__file__), "fixtures", "common_stats_golden.json")))
 
@@ -149,7 +149,7 @@ def test_stats_imports_without_numpy():
     """The module itself is stdlib only: numpy is imported inside the functions that need it."""
     import subprocess
     import sys
-    code = "import sys; import studygate.common.stats; sys.exit('numpy' in sys.modules)"
+    code = "import sys; import interplab.common.stats; sys.exit('numpy' in sys.modules)"
     assert subprocess.run([sys.executable, "-c", code], cwd=os.path.join(os.path.dirname(__file__), "..")).returncode == 0
 
 

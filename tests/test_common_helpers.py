@@ -1,4 +1,4 @@
-"""Pins the shared helpers in ``studygate/common``: seeded streams, design files, the host config builder, JSON writes.
+"""Pins the shared helpers in ``interplab/common``: seeded streams, design files, the host config builder, JSON writes.
 
 The reference functions below are plain re-statements of the behavior each helper must keep. Seeded streams and
 design hashes must stay bit-identical: earlier draws and recorded design hashes depend on them.
@@ -11,10 +11,10 @@ import random
 
 import pytest
 
-from studygate.common import design as D, io, seeds
-from studygate.common.hostcfg import HOST_CONFIG, build_cfg
-from studygate.host import nm_config, nm_orders
-from studygate.host.nm_ids import new_run_id
+from interplab.common import design as D, io, seeds
+from interplab.common.hostcfg import HOST_CONFIG, build_cfg
+from interplab.host import nm_config, nm_orders
+from interplab.host.nm_ids import new_run_id
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -148,9 +148,9 @@ def test_relax_modes_match_the_reference(fixture_design):
 
 
 def test_relax_follows_the_test_variable(fixture_design, monkeypatch):
-    monkeypatch.setenv("STUDYGATE_TEST", "1")
+    monkeypatch.setenv("INTERPLAB_TEST", "1")
     assert D.load_design(fixture_design)["n"] == 3
-    monkeypatch.setenv("STUDYGATE_TEST", "0")
+    monkeypatch.setenv("INTERPLAB_TEST", "0")
     assert D.load_design(fixture_design)["n"] == 100
 
 
@@ -166,24 +166,24 @@ def test_missing_tiny_block(tmp_path):
 # --------------------------------------------------------------------------------------- config
 @pytest.mark.parametrize("test_env", ["1", "0"])
 def test_build_cfg_layers_modules_overrides_test_model_and_extra(monkeypatch, test_env):
-    monkeypatch.setenv("STUDYGATE_TEST", test_env)
+    monkeypatch.setenv("INTERPLAB_TEST", test_env)
     test = test_env == "1"
     base = list(nm_config.load(HOST_CONFIG, test=test)["job.handler_modules"])
-    cfg = build_cfg(["studygate.host.nm_extra_ops", "studygate.host.nm_more"],
+    cfg = build_cfg(["interplab.host.nm_extra_ops", "interplab.host.nm_more"],
                     {"job.idle_minutes": 7, "model.run": "model.study"}, {"job.poll_seconds": 3})
-    assert list(cfg["job.handler_modules"]) == base + ["studygate.host.nm_extra_ops", "studygate.host.nm_more"]
+    assert list(cfg["job.handler_modules"]) == base + ["interplab.host.nm_extra_ops", "interplab.host.nm_more"]
     again_modules = build_cfg(list(cfg["job.handler_modules"]))
     assert list(again_modules["job.handler_modules"]) == list(cfg["job.handler_modules"])   # a module is added once
     assert cfg["job.idle_minutes"] == 7 and cfg["job.poll_seconds"] == 3
     assert cfg["model.run"] == ("model.tiny" if test else "model.study")                # test mode wins over overrides
-    again = build_cfg(["studygate.host.nm_extra_ops", "studygate.host.nm_more"],
+    again = build_cfg(["interplab.host.nm_extra_ops", "interplab.host.nm_more"],
                       {"job.idle_minutes": 7, "model.run": "model.study"}, {"job.poll_seconds": 3})
     assert again.hash == cfg.hash
     assert build_cfg([], {"job.idle_minutes": 8}).hash != build_cfg([], {"job.idle_minutes": 7}).hash
 
 
 def test_build_cfg_without_the_tiny_model_keeps_the_run_model(monkeypatch):
-    monkeypatch.setenv("STUDYGATE_TEST", "1")
+    monkeypatch.setenv("INTERPLAB_TEST", "1")
     assert build_cfg([], tiny_model=False)["model.run"] == "model.default"
     assert build_cfg([], test=False)["model.run"] == "model.default"        # an explicit test=False beats the variable
 
@@ -259,19 +259,19 @@ def test_hashes_and_slug(tmp_path):
 
 # --------------------------------------------------------------------------------------- IDs and re-exports
 def test_new_run_id_format():
-    from studygate.host import nm_ids
+    from interplab.host import nm_ids
     ref = nm_ids.parse_run(new_run_id("demo"))
     assert ref[0] == "demo" and len(ref[2]) == 4
 
 
 def test_helpers_live_in_one_place():
-    """No second copy of a host helper in studygate.common.io: the stdlib-only host modules hold these."""
+    """No second copy of a host helper in interplab.common.io: the stdlib-only host modules hold these."""
     import pkgutil
 
-    import studygate.common as FC
+    import interplab.common as FC
     assert "ids" not in {m.name for m in pkgutil.iter_modules(FC.__path__)}      # nm_ids.new_run_id is the one copy
     for n in ("atomic_write", "atomic_json", "sha256_file", "sha256_bytes"):
-        assert not hasattr(io, n), f"studygate.common.io.{n} would be a second copy of a host helper"
+        assert not hasattr(io, n), f"interplab.common.io.{n} would be a second copy of a host helper"
 
 
 # --------------------------------------------------------------------------------------- config readers
@@ -291,15 +291,15 @@ def _ref_val(cfg, key):
 
 
 def test_config_readers_match_the_reference(monkeypatch):
-    from studygate.host import nm_config as N
+    from interplab.host import nm_config as N
     with open(HOST_CONFIG) as f:
         raw = json.load(f)
     over = {"job.idle_minutes": 5, "new.entry_x": [1, 2]}
     want = raw
     for k, v in over.items():
         want = _ref_with_value(want, k, v)
-    for env in ("1", "0"):                          # load_doc never applies test values, under STUDYGATE_TEST or not
-        monkeypatch.setenv("STUDYGATE_TEST", env)
+    for env in ("1", "0"):                          # load_doc never applies test values, under INTERPLAB_TEST or not
+        monkeypatch.setenv("INTERPLAB_TEST", env)
         assert N.load_doc() == raw == N.load_doc(N.default_path())
         assert N.load_doc(overrides=over) == want
     cfg_obj = N.load(HOST_CONFIG, test=False)
@@ -313,7 +313,7 @@ def test_config_readers_match_the_reference(monkeypatch):
 
 def test_sha256_file_golden(tmp_path):
     """Pins the one file hash the kit shares (a golden value)."""
-    from studygate.host import nm_orders
+    from interplab.host import nm_orders
     p = tmp_path / "x.bin"
     p.write_bytes(b"hello\n" * 400000)  # spans several 1 MiB blocks
     assert nm_orders.sha256_file(str(p)) == "0a1d2e87635d06943de9aca54c61ca865d531478c8629c92fa5f56ccceef2a28"

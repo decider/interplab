@@ -1,4 +1,4 @@
-"""The launcher (studygate/core/launch.py) and the Lambda session script (studygate/infra/lambda_session.py): the side
+"""The launcher (interplab/core/launch.py) and the Lambda session script (interplab/infra/lambda_session.py): the side
 fetcher's acknowledgements, binary uploads, the boot script, `launch start` and a rebuild. No network."""
 import argparse
 import base64
@@ -12,9 +12,9 @@ import urllib.parse
 
 import pytest
 
-from studygate.core import launch
-from studygate.infra import lambda_session as ls
-from studygate.host import nm_orders
+from interplab.core import launch
+from interplab.infra import lambda_session as ls
+from interplab.host import nm_orders
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -93,11 +93,11 @@ def test_boot_script_exports_the_deadline_only_when_asked(tmp_path):
     job.mkdir()
     (job / "runner.py").write_text("print(1)\n")
     plain = ls.boot_script(str(job), "true", ["python runner.py finish"])
-    assert "STUDYGATE_DEADLINE_UNIX" not in plain
-    with_env = ls.boot_script(str(job), "true", ["python runner.py finish"], env={"STUDYGATE_DEADLINE_UNIX": 1793950000.5})
-    assert "export STUDYGATE_DEADLINE_UNIX=1793950000.5\n( python runner.py finish )" in with_env
+    assert "INTERPLAB_DEADLINE_UNIX" not in plain
+    with_env = ls.boot_script(str(job), "true", ["python runner.py finish"], env={"INTERPLAB_DEADLINE_UNIX": 1793950000.5})
+    assert "export INTERPLAB_DEADLINE_UNIX=1793950000.5\n( python runner.py finish )" in with_env
     with pytest.raises(ValueError):
-        ls.boot_script(str(job), "true", ["x"], env={"STUDYGATE_DEADLINE_UNIX": "1; rm -rf /"})
+        ls.boot_script(str(job), "true", ["x"], env={"INTERPLAB_DEADLINE_UNIX": "1; rm -rf /"})
 
 
 @pytest.mark.parametrize("code", [
@@ -111,7 +111,7 @@ def test_boot_script_quoted_python_commands_parse_as_bash(tmp_path, code):
     job.mkdir()
     command = shlex.join([sys.executable, "-c", code])
     script = ls.boot_script(str(job), "true", [command],
-                            env={"STUDYGATE_DEADLINE_UNIX": 1793950000.5})
+                            env={"INTERPLAB_DEADLINE_UNIX": 1793950000.5})
     result = subprocess.run(["bash", "-n"], input=script, capture_output=True, text=True)
     assert result.returncode == 0, result.stderr
 
@@ -199,7 +199,7 @@ def test_launch_start_forwards_upload_binary(tmp_path, monkeypatch):
 
 class FakeLambda:
     def __init__(self, status="active"):
-        self.inst = dict(id="i-abc", status=status, name="studygate-20261106-x", instance_type={"name": "gpu_1x_a100"},
+        self.inst = dict(id="i-abc", status=status, name="interplab-20261106-x", instance_type={"name": "gpu_1x_a100"},
                          region={"name": "us-east-1"})
         self.terminated = False
 

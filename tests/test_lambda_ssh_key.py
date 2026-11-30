@@ -4,7 +4,7 @@ import json
 
 import pytest
 
-from studygate.infra import lambda_session as ls
+from interplab.infra import lambda_session as ls
 
 PUBLIC_KEY_VALUE = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIsecretpublickeybytes"
 TOKEN = "tok_0123456789abcdef-never-in-a-message"
@@ -12,8 +12,8 @@ TOKEN = "tok_0123456789abcdef-never-in-a-message"
 
 @pytest.fixture(autouse=True)
 def clean_settings(monkeypatch, tmp_path):
-    monkeypatch.delenv("STUDYGATE_LAMBDA_SSH_KEY", raising=False)
-    monkeypatch.setenv("STUDYGATE_SETTINGS", str(tmp_path / "settings.json"))     # absent: no setting by default
+    monkeypatch.delenv("INTERPLAB_LAMBDA_SSH_KEY", raising=False)
+    monkeypatch.setenv("INTERPLAB_SETTINGS", str(tmp_path / "settings.json"))     # absent: no setting by default
     monkeypatch.setenv("LAMBDA_CLOUD_API", TOKEN)
 
 
@@ -40,7 +40,7 @@ def refusal(account):
 
 
 def test_the_environment_setting_wins_and_the_account_is_not_asked(monkeypatch):
-    monkeypatch.setenv("STUDYGATE_LAMBDA_SSH_KEY", "chosen-key")
+    monkeypatch.setenv("INTERPLAB_LAMBDA_SSH_KEY", "chosen-key")
     account = Account(["other-1", "other-2"])
     assert ls.resolve_ssh_key(account) == "chosen-key" and account.calls == []
 
@@ -53,7 +53,7 @@ def test_the_settings_file_wins_and_the_account_is_not_asked(monkeypatch, tmp_pa
 
 def test_the_environment_beats_the_settings_file(monkeypatch, tmp_path):
     (tmp_path / "settings.json").write_text(json.dumps({"lambda_ssh_key": "file-key"}))
-    monkeypatch.setenv("STUDYGATE_LAMBDA_SSH_KEY", "env-key")
+    monkeypatch.setenv("INTERPLAB_LAMBDA_SSH_KEY", "env-key")
     assert ls.resolve_ssh_key(Account()) == "env-key"
 
 
@@ -63,7 +63,7 @@ def test_the_accounts_only_key_is_used():
 
 
 def test_a_blank_setting_falls_back_to_the_account(monkeypatch):
-    monkeypatch.setenv("STUDYGATE_LAMBDA_SSH_KEY", "  ")
+    monkeypatch.setenv("INTERPLAB_LAMBDA_SSH_KEY", "  ")
     assert ls.resolve_ssh_key(Account(["the-only-key"])) == "the-only-key"
 
 
@@ -74,11 +74,11 @@ def test_no_key_on_the_account_is_a_clear_refusal():
 
 def test_several_keys_and_none_chosen_is_a_clear_refusal():
     msg = refusal(Account(["key-a", "key-b", "key-c"]))
-    assert "3 SSH keys" in msg and "lambda_ssh_key" in msg and "STUDYGATE_LAMBDA_SSH_KEY" in msg
+    assert "3 SSH keys" in msg and "lambda_ssh_key" in msg and "INTERPLAB_LAMBDA_SSH_KEY" in msg
 
 
 def test_several_keys_and_one_chosen_is_not_a_refusal(monkeypatch):
-    monkeypatch.setenv("STUDYGATE_LAMBDA_SSH_KEY", "key-b")
+    monkeypatch.setenv("INTERPLAB_LAMBDA_SSH_KEY", "key-b")
     assert ls.resolve_ssh_key(Account(["key-a", "key-b"])) == "key-b"
 
 

@@ -1,4 +1,4 @@
-"""The shared GPU host (studygate/infra/shared_host.py, studygate/host/nm_shared.py): CPU only, no torch needed.
+"""The shared GPU host (interplab/infra/shared_host.py, interplab/host/nm_shared.py): CPU only, no torch needed.
 
 The smoke test runs seven studies on one emulated host (stub model): back to back, a model swap, a reuse, a study whose
 worker crashes, a re-attach, a skipped study, the idle stop and the receipt split. The unit tests check the pieces:
@@ -11,11 +11,11 @@ import time
 
 import pytest
 
-from studygate.infra import gpu_transport as GT
-from studygate.infra import shared_host as SH
-from studygate.host import nm_shared
-from studygate.infra import backends, gpu_session
-from studygate.smoke import common
+from interplab.infra import gpu_transport as GT
+from interplab.infra import shared_host as SH
+from interplab.host import nm_shared
+from interplab.infra import backends, gpu_session
+from interplab.smoke import common
 
 
 def public(repo, rev, kind="model"):
@@ -28,8 +28,8 @@ def tiny_cfg(**over):
 
 # ------------------------------------------------------------------------------------------------------ smoke
 def test_smoke_shared_host_seven_studies_on_one_host(tmp_path, monkeypatch, capsys):
-    from studygate.smoke import smoke_shared_host
-    monkeypatch.setenv("STUDYGATE_TEST", "1")
+    from interplab.smoke import smoke_shared_host
+    monkeypatch.setenv("INTERPLAB_TEST", "1")
     saved = dict(os.environ)   # the smoke applies the run rules to this process; give the next test its environment back
     try:
         rep = smoke_shared_host.main(["--work", str(tmp_path / "work"), "--stub"])
@@ -200,7 +200,7 @@ def test_a_config_whose_hash_differs_from_the_request_is_refused(tmp_path):
 
 
 def test_model_identity_hook_check_and_cache(tmp_path):
-    from studygate.fixtures.shared import nm_shared_stub as stub
+    from interplab.fixtures.shared import nm_shared_stub as stub
     a, b = tiny_cfg(), tiny_cfg(**{"model.attn_implementation": "eager"})
     assert nm_shared.model_identity(a) != nm_shared.model_identity(b)
     assert nm_shared.short_identity(nm_shared.model_identity(a)).endswith("float32 sdpa")
@@ -224,14 +224,14 @@ def test_finish_slot_writes_once(tmp_path):
 
 
 def test_the_stub_loader_is_refused_outside_test_mode(monkeypatch):
-    monkeypatch.setenv("STUDYGATE_TEST", "0")
+    monkeypatch.setenv("INTERPLAB_TEST", "0")
     with pytest.raises(ValueError, match="emulated tests only"):
         nm_shared.loader(dict(loader_module="nm_shared_stub"))
 
 
 # ------------------------------------------------------------------------------------------------------ defaults kept
 def test_default_launch_paths_are_unchanged_and_the_shared_launch_passes_the_prelaunch_check(tmp_path):
-    from studygate.infra.backends import LambdaWaitBackend
+    from interplab.infra.backends import LambdaWaitBackend
     cfg = tiny_cfg()
     cmd = gpu_session.launch_command("spec.json", "runs/x", ["nm_job.py"], cfg, 60)
     runs = [cmd[i + 1] for i, x in enumerate(cmd) if x == "--run"]
@@ -251,7 +251,7 @@ def test_default_launch_paths_are_unchanged_and_the_shared_launch_passes_the_pre
 
 
 def test_lambda_transport_scoped_to_a_slot(monkeypatch):
-    from studygate.infra import lambda_session as ls
+    from interplab.infra import lambda_session as ls
     seen = []
 
     def http(m, url, body=None, headers=None, timeout=60, raw=False):
@@ -277,7 +277,7 @@ def test_make_backend_attaches_with_the_flag_and_otherwise_is_unchanged(tmp_path
 
 
 def test_exp_run_takes_the_shared_host_flag(capsys):
-    from studygate.exp import cli as exp_cli
+    from interplab.exp import cli as exp_cli
     with pytest.raises(SystemExit):
         exp_cli.main(["run", "--help"])
     out = capsys.readouterr().out

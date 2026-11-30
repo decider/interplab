@@ -8,7 +8,7 @@ import subprocess
 
 import pytest
 
-from studygate.infra import lambda_session as ls
+from interplab.infra import lambda_session as ls
 
 T0 = 1_800_000_000.0
 
@@ -36,7 +36,7 @@ def test_without_a_filesystem_the_script_is_the_plain_venv_step(tmp_path):
 
 def test_filesystem_variant_caches_hf_uv_and_venv_and_parses(tmp_path):
     s = script(tmp_path, file_system="fb-test")
-    assert "/lambda/nfs/fb-test" in s and "/home/ubuntu/fb-test" in s and "FS=$MNT/studygate-cache" in s
+    assert "/lambda/nfs/fb-test" in s and "/home/ubuntu/fb-test" in s and "FS=$MNT/interplab-cache" in s
     assert "export HF_HOME=$FS/hf UV_CACHE_DIR=$FS/uv UV_PYTHON_INSTALL_DIR=$FS/python" in s
     for name in ("fs_attached", "fs_missing", "venv_restored", "venv_built", "venv_saved"):
         assert f"bt {name}" in s
@@ -83,10 +83,10 @@ def test_present_mount_sets_the_cache_and_builds_then_restores(tmp_path):
     out, mount = run_blocks(tmp_path, mount_exists=True)
     assert out.returncode == 0, out.stderr
     assert "BOOT_T fs_attached" in out.stdout and "BOOT_T venv_built" in out.stdout
-    assert f"HF={mount}/studygate-cache/hf" in out.stdout
+    assert f"HF={mount}/interplab-cache/hf" in out.stdout
     # save a tar the way the script does, then a second boot restores it
     key = re.search(r"venv-([0-9a-f]{12})", script(tmp_path, file_system="fb-test")).group(1)
-    tar = mount / "studygate-cache" / f"venv-{key}.tar"
+    tar = mount / "interplab-cache" / f"venv-{key}.tar"
     subprocess.run(["tar", "-cf", str(tar), "-C", str(tmp_path / "opt"), "venv"], check=True)
     out2, _ = run_blocks(tmp_path, mount_exists=True)
     assert "BOOT_T venv_restored" in out2.stdout and "venv_built" not in out2.stdout

@@ -1,4 +1,4 @@
-"""studygate/common/progress.py and watch.py: atomic, throttled progress writes, the finished flag, ETA math, the watch
+"""interplab/common/progress.py and watch.py: atomic, throttled progress writes, the finished flag, ETA math, the watch
 exit codes and a SIGUSR1 stack dump from a real child process."""
 import json
 import os
@@ -10,7 +10,7 @@ from pathlib import Path
 
 import pytest
 
-from studygate.common import progress as P, watch as W
+from interplab.common import progress as P, watch as W
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -136,7 +136,7 @@ def test_watch_exit_0_finished(tmp_path, capsys):
         p.step(2)
     assert run_watch(path, "--pid", os.getpid(), "--max-wait-s", "2") == 0
     assert capsys.readouterr().out.startswith("finished: ")
-    r = subprocess.run([sys.executable, "-m", "studygate.common.watch", str(path), "--max-wait-min", "0.05"], cwd=ROOT,
+    r = subprocess.run([sys.executable, "-m", "interplab.common.watch", str(path), "--max-wait-min", "0.05"], cwd=ROOT,
                        capture_output=True, text=True, timeout=60)
     assert r.returncode == 0 and r.stdout.startswith("finished: ") and "2/2 (100%)" in r.stdout
 
@@ -188,7 +188,7 @@ def test_watch_exit_5_dead_pid_reaped_or_zombie(tmp_path, capsys):
     code = textwrap.dedent(f"""
         import os, sys
         sys.path.insert(0, {str(ROOT)!r})
-        from studygate.common.progress import Progress
+        from interplab.common.progress import Progress
         p = Progress({str(path)!r}, total=10, stack_dump=False)
         p.step(note="then crash")
         os._exit(1)
@@ -214,7 +214,7 @@ def test_stack_dump_on_stall_from_real_child(tmp_path, capsys):
     code = textwrap.dedent(f"""
         import sys, time
         sys.path.insert(0, {str(ROOT)!r})
-        from studygate.common.progress import Progress
+        from interplab.common.progress import Progress
 
         def stuck_in_this_function():
             time.sleep(60)

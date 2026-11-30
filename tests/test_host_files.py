@@ -1,6 +1,6 @@
 """Host-file rules and the config entries (stdlib only).
 
-No host file imports `studygate`, reads a credential variable or does work at import time; siblings are imported by
+No host file imports `interplab`, reads a credential variable or does work at import time; siblings are imported by
 bare name on the host (flat job dir) and relatively in the sandbox. Every config entry has value, status and source.
 """
 import ast
@@ -11,7 +11,7 @@ import re
 import pytest
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
-HOST = ROOT / "studygate" / "host"
+HOST = ROOT / "interplab" / "host"
 STDLIB_ONLY = {"nm_ids.py"}
 KEY_WORDS = re.compile(r"(KEY|TOKEN|SECRET|PASSWORD|CREDENTIAL|LAMBDA_CLOUD)", re.I)
 ALLOWED_TOP = (ast.Import, ast.ImportFrom, ast.FunctionDef, ast.ClassDef, ast.Assign, ast.AnnAssign)
@@ -27,9 +27,9 @@ def test_host_file_rules(path):
     tree = ast.parse(src)
     for node in ast.walk(tree):
         if isinstance(node, ast.Import):
-            assert not any(a.name.split(".")[0] == "studygate" for a in node.names), path.name
+            assert not any(a.name.split(".")[0] == "interplab" for a in node.names), path.name
         if isinstance(node, ast.ImportFrom):
-            assert (node.module or "").split(".")[0] != "studygate", path.name
+            assert (node.module or "").split(".")[0] != "interplab", path.name
         if isinstance(node, ast.Attribute) and node.attr in ("environ", "getenv"):
             parent_src = ast.get_source_segment(src, node) or ""
             assert "os" in parent_src
@@ -37,7 +37,7 @@ def test_host_file_rules(path):
             assert not (KEY_WORDS.search(node.value) and node.value.isupper()), (path.name, node.value)
     # environment reads: only the smoke-test switch and the launch's deadline are allowed (never a key)
     for m in re.finditer(r"os\.(?:environ(?:\.get)?|getenv)\(?\[?\s*['\"]([A-Z_]+)['\"]", src):
-        assert m.group(1) in ("STUDYGATE_TEST", "STUDYGATE_DEADLINE_UNIX"), (path.name, m.group(1))
+        assert m.group(1) in ("INTERPLAB_TEST", "INTERPLAB_DEADLINE_UNIX"), (path.name, m.group(1))
     for node in tree.body:
         if isinstance(node, ast.Expr) and isinstance(node.value, ast.Constant):
             continue                                                     # docstring
@@ -64,7 +64,7 @@ def test_host_file_rules(path):
 
 
 def test_config_entries():
-    cfg = json.loads((ROOT / "studygate" / "config" / "host_config.json").read_text())
+    cfg = json.loads((ROOT / "interplab" / "config" / "host_config.json").read_text())
     for k, e in cfg.items():
         assert set(e) == {"value", "status", "source"}, k
         assert e["status"] in ("default", "provisional", "frozen") and e["source"], k

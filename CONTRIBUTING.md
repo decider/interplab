@@ -10,7 +10,7 @@ This is a small project. There is no support promise and no release schedule. A 
 Set up as in the README (Python 3.12, CPU torch), then from the kit root:
 
 ```
-export STUDYGATE_TEST=1
+export INTERPLAB_TEST=1
 python -m pytest -q -n 4 tests
 ```
 

@@ -1,9 +1,9 @@
-"""The GPU work pool (studygate/infra/gpu_pool.py) on emulated hosts: no GPU, no network, no money.
+"""The GPU work pool (interplab/infra/gpu_pool.py) on emulated hosts: no GPU, no network, no money.
 
 The hosts are ``gpu_pool_toy.ToyHost`` threads: they read orders files like ``nm_job.py``, run the toy handler through
 the real ``nm_job.Ctx`` and write each unit's result file as the unit finishes. ``CapacityGate`` stands in for
 ``launch.py --wait-capacity`` (the k-th launch gets capacity at a set time). The smoke test
-(``studygate/infra/smoke_gpu_pool.py``) runs the same flows on real ``nm_job.py serve`` processes.
+(``interplab/infra/smoke_gpu_pool.py``) runs the same flows on real ``nm_job.py serve`` processes.
 """
 import json
 import os
@@ -12,12 +12,12 @@ import time
 
 import pytest
 
-from studygate.common import io as cio
-from studygate.infra import gpu_pool as GP
-from studygate.infra import gpu_pool_toy as TOY
-from studygate.infra import gpu_transport as GT
-from studygate.host import nm_orders
-from studygate.infra import backends
+from interplab.common import io as cio
+from interplab.infra import gpu_pool as GP
+from interplab.infra import gpu_pool_toy as TOY
+from interplab.infra import gpu_transport as GT
+from interplab.host import nm_orders
+from interplab.infra import backends
 
 
 def quiet(*a):
@@ -688,7 +688,7 @@ def test_cli_status_stop_and_set_max_gpus(tmp_path, capsys):
 
 def test_cli_run_with_the_local_backend_needs_no_flag_but_lambda_needs_allow_launch(tmp_path):
     base = ["run", "--work", str(tmp_path / "w"), "--units", write_units(tmp_path / "u.jsonl", 3),
-            "--adapter", "studygate.infra.gpu_pool_toy:ToyAdapter", "--max-gpus", "2", "--max-usd", "5",
+            "--adapter", "interplab.infra.gpu_pool_toy:ToyAdapter", "--max-gpus", "2", "--max-usd", "5",
             "--max-minutes", "30", "--hourly-usd", "2"]
     with pytest.raises(SystemExit, match="--experimental"):
         GP.main(base)                                   # lambda is the default backend
@@ -700,7 +700,7 @@ def test_cli_run_with_the_local_backend_needs_no_flag_but_lambda_needs_allow_lau
         GP.main(base + ["--experimental", "--allow-launch"])
     with pytest.raises(SystemExit, match="above --max-usd"):
         GP.main(["run", "--work", str(tmp_path / "w2"), "--units", str(tmp_path / "u.jsonl"), "--adapter",
-                 "studygate.infra.gpu_pool_toy:ToyAdapter", "--max-gpus", "1", "--max-usd", "0.5", "--max-minutes", "30",
+                 "interplab.infra.gpu_pool_toy:ToyAdapter", "--max-gpus", "1", "--max-usd", "0.5", "--max-minutes", "30",
                  "--hourly-usd", "2", "--backend", "local"])
     assert not os.path.exists(tmp_path / "w" / "sessions")      # nothing was started
 
@@ -709,7 +709,7 @@ def test_parse_types_and_adapter_options():
     assert GP.parse_types(["gpu_a:1.99", "gpu_b:3.29", "gpu_c"]) == (["gpu_a", "gpu_b", "gpu_c"], 3.29)
     assert GP.parse_types([], 2.0) == ([], 2.0)
     assert GP.parse_options(["minutes=2", "name=x", "flag=true"]) == dict(minutes=2, name="x", flag=True)
-    a = GP.load_adapter("studygate.infra.gpu_pool_toy:ToyAdapter", dict(minutes=2))
+    a = GP.load_adapter("interplab.infra.gpu_pool_toy:ToyAdapter", dict(minutes=2))
     assert a.unit_minutes(dict(unit_id="a")) == 2.0
     with pytest.raises(SystemExit):
         GP.load_adapter("nocolon")
@@ -737,7 +737,7 @@ def test_make_order_accepts_a_pair_or_a_dict():
 
 
 def test_shared_host_restart_helpers_is_the_one_copy():
-    from studygate.infra import shared_host as SH
+    from interplab.infra import shared_host as SH
     assert SH.restart_helpers is not None and "restart_helpers" in open(SH.__file__).read().split(
         "def reattach")[1].split("def stop")[0]
 
@@ -985,17 +985,17 @@ def test_the_types_named_on_the_command_line_reach_the_launch_without_the_enviro
     """`run --gpu-types` names the launch's types in place of the config's list. They travel to the backend as an
     argument: the process environment is not written, so nothing is left behind for a later launch to pick up."""
     import argparse
-    monkeypatch.delenv("STUDYGATE_LAUNCH_TYPES", raising=False)
-    monkeypatch.setenv("STUDYGATE_GPU_BOARD", "off")
+    monkeypatch.delenv("INTERPLAB_LAUNCH_TYPES", raising=False)
+    monkeypatch.setenv("INTERPLAB_GPU_BOARD", "off")
     ap = argparse.ArgumentParser()
     GP.run_args(ap)
     a = ap.parse_args(["--work", str(tmp_path / "w"), "--units", write_units(tmp_path / "u.jsonl", 2), "--adapter",
-                       "studygate.infra.gpu_pool_toy:ToyAdapter", "--max-gpus", "1", "--max-usd", "5", "--max-minutes", "30",
+                       "interplab.infra.gpu_pool_toy:ToyAdapter", "--max-gpus", "1", "--max-usd", "5", "--max-minutes", "30",
                        "--backend", "lambda", "--experimental", "--allow-launch", "--wait-capacity", "1",
                        "--gpu-types", "gpu_a:1.5", "gpu_b:2"])
     pool = GP.build_pool(a)
     backend = pool.backend_factory("w01")
     assert backend.types == ["gpu_a", "gpu_b"] and backend.launch_types({}) == ["gpu_a", "gpu_b"]
-    assert backend.launch_types({"STUDYGATE_LAUNCH_TYPES": "gpu_b"}) == ["gpu_b"]
-    assert "STUDYGATE_LAUNCH_TYPES" not in os.environ
+    assert backend.launch_types({"INTERPLAB_LAUNCH_TYPES": "gpu_b"}) == ["gpu_b"]
+    assert "INTERPLAB_LAUNCH_TYPES" not in os.environ
     assert not os.path.exists(tmp_path / "w" / "sessions")      # building the pool starts nothing

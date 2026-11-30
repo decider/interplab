@@ -66,17 +66,17 @@ def test_the_first_screen_of_the_readme_states_what_a_user_must_know():
     commands that find and end it."""
     head = "\n".join((KIT / "README.md").read_text().splitlines()[:40])
     for must in ("does **not** stop", "docs/LIMITS.md", "no promise of support", "experimental", "keeps billing",
-                 "python -m studygate.exp warm status", "python -m studygate.infra.gpu_access --out", "python -m studygate.exp warm release --all"):
+                 "python -m interplab.exp warm status", "python -m interplab.infra.gpu_access --out", "python -m interplab.exp warm release --all"):
         assert must in head, f"the README's first 40 lines no longer say: {must}"
 
 
 def test_the_suite_does_not_depend_on_the_test_switch_left_in_the_shell():
-    """The README has a new user export STUDYGATE_TEST=1 and then run the tests. The test setup clears the switch
+    """The README has a new user export INTERPLAB_TEST=1 and then run the tests. The test setup clears the switch
     before any test module is loaded, so a test sees it only when the test itself sets it."""
     import subprocess
     import sys
-    code = "import os, tests.conftest; print(os.environ.get('STUDYGATE_TEST'))"
-    env = dict(os.environ, STUDYGATE_TEST="1")
+    code = "import os, tests.conftest; print(os.environ.get('INTERPLAB_TEST'))"
+    env = dict(os.environ, INTERPLAB_TEST="1")
     out = subprocess.run([sys.executable, "-c", code], cwd=KIT, env=env, capture_output=True, text=True, timeout=120)
     assert out.returncode == 0, out.stderr[-400:]
-    assert out.stdout.strip() == "None", "tests/conftest.py no longer clears STUDYGATE_TEST"
+    assert out.stdout.strip() == "None", "tests/conftest.py no longer clears INTERPLAB_TEST"

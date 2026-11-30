@@ -1,4 +1,4 @@
-"""Hold on fail: a failed health check keeps the booted GPU (``Pool.hold_on_fail``, ``studygate.exp run --hold-on-fail``).
+"""Hold on fail: a failed health check keeps the booted GPU (``Pool.hold_on_fail``, ``interplab.exp run --hold-on-fail``).
 
 Toy hosts only: no GPU, no network, no money. Holds last fractions of a minute (a 0.02 min hold is 1.2 s), so each test
 takes a second or two; the pool's ``now``/``sleep`` stay real because the emulated hosts are real threads.
@@ -10,15 +10,15 @@ import time
 
 import pytest
 
-from studygate.common import io as cio
-from studygate.core import job_util
-from studygate.exp import cli as exp_cli
-from studygate.exp import ops as O
-from studygate.exp import warm as WM
-from studygate.exp.spec import spec_hash
-from studygate.infra import gpu_pool as GP
-from studygate.infra import gpu_pool_toy as TOY
-from studygate.host import nm_exp_ops, nm_orders
+from interplab.common import io as cio
+from interplab.core import job_util
+from interplab.exp import cli as exp_cli
+from interplab.exp import ops as O
+from interplab.exp import warm as WM
+from interplab.exp.spec import spec_hash
+from interplab.infra import gpu_pool as GP
+from interplab.infra import gpu_pool_toy as TOY
+from interplab.host import nm_exp_ops, nm_orders
 from test_exp_framework import POOL_STUDY, exp_for, gpu_doc, make_study, pool_compute, quiet  # noqa: F401
 from test_gpu_pool import Rig, all_done, no_leftover_hosts, wait_for  # noqa: F401  (the fixture is autouse)
 
@@ -137,7 +137,7 @@ def test_resume_reuploads_the_code_and_finishes_the_units_on_the_same_host(tmp_p
     assert out["summary"]["held_minutes"] > 0
 
 
-def test_resume_refuses_code_with_a_key_or_a_studygate_import_and_sends_nothing(tmp_path, monkeypatch):
+def test_resume_refuses_code_with_a_key_or_a_interplab_import_and_sends_nothing(tmp_path, monkeypatch):
     """A resume puts new code on a live paid host: it gets the launch checks (key scan, host-file checks) first."""
     secret = "sk-" + "live-resume-test-value-0123456789"      # built from parts: no key-shaped text in the file
     monkeypatch.setenv("HF_TOKEN", secret)
@@ -148,7 +148,7 @@ def test_resume_refuses_code_with_a_key_or_a_studygate_import_and_sends_nothing(
     before = sorted(host.jlist())
     cases = {"leak": FIXED + f"\nNOTE = {secret!r}\n",                     # the value of a key variable
              "named": FIXED + "\nKEY = os.environ.get('HF_TOKEN')\n",       # a host file that reads a key variable
-             "pkg": FIXED.replace("import time\n", "import time\nfrom studygate.common import io\n")}
+             "pkg": FIXED.replace("import time\n", "import time\nfrom interplab.common import io\n")}
     for name, text in cases.items():
         d = tmp_path / name / TOY_REL
         d.parent.mkdir(parents=True)
@@ -206,9 +206,9 @@ def test_resume_code_problems_reads_only_the_bytes_given(tmp_path):
     clean = GP.resume_code_problems(adapter, [("nm_x.py", b"X = 1\n")], env)
     assert clean == []
     got = GP.resume_code_problems(adapter, [("nm_x.py", b"X = 'hf-value-for-the-bytes-test-0123'\n"),
-                                            ("nm_y.py", b"from studygate.common import io\n"),
-                                            ("notes.txt", b"import studygate  # not Python: only the key scan\n")], env)
-    assert got == ["nm_x.py: holds the value of HF_TOKEN", "nm_y.py:1: imports from studygate.common"], got
+                                            ("nm_y.py", b"from interplab.common import io\n"),
+                                            ("notes.txt", b"import interplab  # not Python: only the key scan\n")], env)
+    assert got == ["nm_x.py: holds the value of HF_TOKEN", "nm_y.py:1: imports from interplab.common"], got
     assert "does not parse" in GP.resume_code_problems(adapter, [("nm_z.py", b"def (:\n")], env)[0]
 
 
@@ -259,7 +259,7 @@ def test_a_hold_never_runs_past_the_hosts_deadline(tmp_path):
     t2.join(10)
 
 
-# ------------------------------------------------------------------------------------------------ studygate/exp
+# ------------------------------------------------------------------------------------------------ interplab/exp
 @pytest.fixture
 def toy_op_flag(monkeypatch):
     flag = dict(bug=True)
@@ -307,14 +307,14 @@ def test_exp_hold_on_fail_then_resume_finishes_on_the_same_gpu(tmp_path, toy_op_
     t.start()
     wait_for(lambda: any("HOST HELD" in str(m) for m in msgs), timeout=15)
     line = next(str(m) for m in msgs if "HOST HELD" in str(m))
-    assert "min," in line and "0.86 USD/h" in line and f"studygate.exp resume {sp} --code-dir" in line \
-        and f"studygate.exp release {sp}" in line and "until " in line
+    assert "min," in line and "0.86 USD/h" in line and f"interplab.exp resume {sp} --code-dir" in line \
+        and f"interplab.exp release {sp}" in line and "until " in line
     wait_for(lambda: comp.pool.queue.counts()["claimed"] == 0)
     assert t.is_alive() and comp.held() and comp.pool.workers["w01"].state == "live"
     assert comp.pool.queue.counts()["pending"] >= 2                       # failed and cut units are pending again
     assert os.listdir(exp.raw.path("failed_results"))                     # the failed results were kept aside
     toy_op_flag["bug"] = False                                            # the fix
-    cio.write_json(exp.raw.path("RESUME"), dict(code_dir=job_util.ROOT))  # what `studygate.exp resume` writes
+    cio.write_json(exp.raw.path("RESUME"), dict(code_dir=job_util.ROOT))  # what `interplab.exp resume` writes
     wait_for(lambda: os.path.exists(exp.raw.path("RESUME_RESULT")), timeout=60)
     assert cio.read_json(exp.raw.path("RESUME_RESULT"))["ok"] is True
     t.join(20)
@@ -342,7 +342,7 @@ def test_exp_release_closes_the_held_host_now(tmp_path, toy_op_flag):
     exp, comp, launches, t, box = exp_run(tmp_path, 20)
     wait_for(lambda: comp.pool is not None and comp.pool.held() and comp.pool.queue.counts()["claimed"] == 0, timeout=15)
     time.sleep(0.2)
-    open(exp.raw.path("RELEASE"), "w").write("release\n")                 # what `studygate.exp release` writes
+    open(exp.raw.path("RELEASE"), "w").write("release\n")                 # what `interplab.exp release` writes
     t0 = time.time()
     t.join(15)
     assert not t.is_alive() and time.time() - t0 < 5
@@ -351,19 +351,19 @@ def test_exp_release_closes_the_held_host_now(tmp_path, toy_op_flag):
 
 
 def test_a_held_host_is_flagged_in_its_raw_folder_and_listed_by_warm_status_until_it_ends(tmp_path, toy_op_flag, monkeypatch, capsys):
-    monkeypatch.setenv("STUDYGATE_EXP_HELD_REGISTRY", str(tmp_path / "HELD_REGISTRY.json"))
-    monkeypatch.setenv("STUDYGATE_EXP_WARM_REGISTRY", str(tmp_path / "WARM_REGISTRY.json"))
+    monkeypatch.setenv("INTERPLAB_EXP_HELD_REGISTRY", str(tmp_path / "HELD_REGISTRY.json"))
+    monkeypatch.setenv("INTERPLAB_EXP_WARM_REGISTRY", str(tmp_path / "WARM_REGISTRY.json"))
     exp, comp, launches, t, box = exp_run(tmp_path, 20)
     # the flag file is written first and the registry row right after it: wait for both (the check below once ran
     # between the two writes when the machine was busy, and failed)
     wait_for(lambda: os.path.exists(exp.raw.path("HELD.json")) and WM.held_read(), timeout=15)
     held = cio.read_json(exp.raw.path("HELD.json"))
     assert held["reason"].startswith("health check failed") and held["until"] > held["since"] and held["instances"]
-    assert held["release"] == f"python -m studygate.exp release {exp.spec_path}" and held["raw_root"] == exp.raw.root
+    assert held["release"] == f"python -m interplab.exp release {exp.spec_path}" and held["raw_root"] == exp.raw.root
     assert [e["raw_root"] for e in WM.held_read()] == [exp.raw.root]
     assert exp_cli.main(["warm", "status"]) == 0
     out = capsys.readouterr().out
-    assert "HOST HELD: study " in out and "health check failed" in out and f"studygate.exp release {exp.spec_path}" in out
+    assert "HOST HELD: study " in out and "health check failed" in out and f"interplab.exp release {exp.spec_path}" in out
     assert exp_cli.main(["warm", "status", "--json"]) == 0
     assert any(r.get("held") for r in json.loads(capsys.readouterr().out))
     wait_for(lambda: comp.pool.held() and comp.pool.queue.counts()["claimed"] == 0, timeout=15)
@@ -424,7 +424,7 @@ def test_resume_restarts_the_host_when_the_bug_was_in_the_core_job_writer(tmp_pa
     host = rig.my_hosts()[0]
     assert w.state == "live" and host.restarts == 0 and rig.pool.queue.counts()["done"] == 0
     d = tmp_path / "fresh"
-    core = d / "studygate" / "host" / "nm_job.py"
+    core = d / "interplab" / "host" / "nm_job.py"
     core.parent.mkdir(parents=True)
     core.write_text("def check(name, data):\n    pass\n")                     # the fixed writer
     run_id = w.session.info["run_id"]
@@ -445,7 +445,7 @@ def test_resume_restarts_the_host_when_the_bug_was_in_the_core_job_writer(tmp_pa
 
 def test_the_real_host_answers_a_restart_reload_then_exits_with_the_restart_code(tmp_path):
     """``nm_job.apply_reloads``: ack first, drop the cut file, exit 75 (``serve`` restarts the worker at no cost)."""
-    from studygate.host import nm_job
+    from interplab.host import nm_job
     d = tmp_path / "job"
     d.mkdir()
     (d / nm_orders.CUT_NAME).write_text("cut\n")

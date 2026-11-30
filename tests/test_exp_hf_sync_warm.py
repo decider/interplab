@@ -1,4 +1,4 @@
-"""``run`` HF sync and eviction, the pre-launch disk check, and ``--keep-warm`` (studygate/exp/hf_sync.py, compute.WarmHost).
+"""``run`` HF sync and eviction, the pre-launch disk check, and ``--keep-warm`` (interplab/exp/hf_sync.py, compute.WarmHost).
 
 Toy hosts and a fake HF store (a folder): no GPU, no network, no money. The warm host is a fake with the
 ``SharedHost`` methods the keep-warm code uses; the real shared host is tested in test_shared_host.py.
@@ -11,12 +11,12 @@ import time
 import numpy as np
 import pytest
 
-from studygate.common import io as cio
-from studygate.exp import cli as exp_cli
-from studygate.exp import compute as CP
-from studygate.exp import hf_sync as H
-from studygate.exp.records import RawStore, Study
-from studygate.exp.spec import SpecError, spec_hash
+from interplab.common import io as cio
+from interplab.exp import cli as exp_cli
+from interplab.exp import compute as CP
+from interplab.exp import hf_sync as H
+from interplab.exp.records import RawStore, Study
+from interplab.exp.spec import SpecError, spec_hash
 from test_exp_framework import POOL_STUDY, exp_for, gpu_doc, make_study, pool_compute, quiet, toy_op  # noqa: F401
 from test_gpu_pool import no_leftover_hosts  # noqa: F401  (autouse)
 
@@ -201,8 +201,8 @@ class A:
 def test_hf_sync_is_off_by_default_on_every_backend_and_on_only_with_a_prefix(tmp_path, monkeypatch):
     class S:
         id = "demo"
-    monkeypatch.setenv("STUDYGATE_SETTINGS", str(tmp_path / "none.json"))
-    env = dict(HF_TOKEN="t", STUDYGATE_HF_DATASET="someone/results")
+    monkeypatch.setenv("INTERPLAB_SETTINGS", str(tmp_path / "none.json"))
+    env = dict(HF_TOKEN="t", INTERPLAB_HF_DATASET="someone/results")
     for backend in ("lambda", "pool-local", "local"):               # nothing is uploaded unless --hf-sync PREFIX is given
         assert exp_cli.hf_sync_cfg(A(backend=backend), S, env, quiet) is None
     assert exp_cli.hf_sync_cfg(A(no_hf_sync=True, hf_sync="x/y"), S, env, quiet) is None     # the old flag still wins
@@ -211,7 +211,7 @@ def test_hf_sync_is_off_by_default_on_every_backend_and_on_only_with_a_prefix(tm
     assert exp_cli.hf_sync_cfg(A(hf_sync="x/y", keep_local=True), S, env, quiet)["evict"] is False
     assert exp_cli.hf_sync_cfg(A(hf_sync="x/y/", backend="pool-local"), S, env, quiet)["prefix"] == "x/y"
     # the user's folder setting no longer builds a default prefix: --hf-sync names the whole prefix
-    env2 = dict(env, STUDYGATE_HF_PREFIX="project-a/studies")
+    env2 = dict(env, INTERPLAB_HF_PREFIX="project-a/studies")
     assert exp_cli.hf_sync_cfg(A(), S, env2, quiet) is None
     assert exp_cli.hf_sync_cfg(A(hf_sync="x/y"), S, env2, quiet)["prefix"] == "x/y"
 
@@ -220,8 +220,8 @@ def test_the_dataset_setting_from_settings_json_is_still_needed_when_sync_is_ask
     class S:
         id = "demo"
     (tmp_path / "settings.json").write_text(json.dumps({"hf_dataset": "someone/results"}))
-    monkeypatch.setenv("STUDYGATE_SETTINGS", str(tmp_path / "settings.json"))
-    monkeypatch.delenv("STUDYGATE_HF_DATASET", raising=False)
+    monkeypatch.setenv("INTERPLAB_SETTINGS", str(tmp_path / "settings.json"))
+    monkeypatch.delenv("INTERPLAB_HF_DATASET", raising=False)
     assert exp_cli.hf_sync_cfg(A(), S, dict(HF_TOKEN="t"), quiet) is None          # a dataset alone starts nothing
     assert exp_cli.hf_sync_cfg(A(hf_sync="studies/demo"), S, dict(HF_TOKEN="t"), quiet)["prefix"] == "studies/demo"
 
@@ -229,7 +229,7 @@ def test_the_dataset_setting_from_settings_json_is_still_needed_when_sync_is_ask
 def test_no_token_or_no_dataset_warns_once_when_sync_was_asked_for_and_runs_with_sync_off(tmp_path, monkeypatch):
     class S:
         id = "demo"
-    monkeypatch.setenv("STUDYGATE_SETTINGS", str(tmp_path / "none.json"))
+    monkeypatch.setenv("INTERPLAB_SETTINGS", str(tmp_path / "none.json"))
     said = []
     assert exp_cli.hf_sync_cfg(A(), S, {}, said.append) is None and said == []       # not asked for: no warning either
     assert exp_cli.hf_sync_cfg(A(hf_sync="p"), S, {}, said.append) is None
@@ -238,7 +238,7 @@ def test_no_token_or_no_dataset_warns_once_when_sync_was_asked_for_and_runs_with
     assert exp_cli.hf_sync_cfg(A(hf_sync="p"), S, dict(HF_TOKEN="hf_secret_value_123"), said.append) is None
     assert len(said) == 1 and "hf_dataset" in said[0] and "HF_TOKEN" not in said[0] and "secret_value" not in said[0]
     said.clear()   # a dataset but no token
-    assert exp_cli.hf_sync_cfg(A(hf_sync="p"), S, dict(STUDYGATE_HF_DATASET="someone/results"), said.append) is None
+    assert exp_cli.hf_sync_cfg(A(hf_sync="p"), S, dict(INTERPLAB_HF_DATASET="someone/results"), said.append) is None
     assert len(said) == 1 and "HF_TOKEN" in said[0] and "hf_dataset" not in said[0]
 
 
@@ -277,7 +277,7 @@ def test_run_refuses_to_launch_on_a_full_disk_and_names_the_numbers(tmp_path, to
 def warm_registry(tmp_path, monkeypatch):
     """Every test gets its own warm registry; none touches runs/exp."""
     p = str(tmp_path / "WARM_REGISTRY.json")
-    monkeypatch.setenv("STUDYGATE_EXP_WARM_REGISTRY", p)
+    monkeypatch.setenv("INTERPLAB_EXP_WARM_REGISTRY", p)
     return p
 
 
@@ -415,9 +415,9 @@ def test_a_second_study_attaches_to_the_warm_host_by_dir_or_by_the_first_studys_
 
 
 def test_keep_warm_flag_rules():
-    from studygate.exp.spec import load_spec  # noqa: F401
+    from interplab.exp.spec import load_spec  # noqa: F401
     doc = gpu_doc()
-    from studygate.exp.spec import parse
+    from interplab.exp.spec import parse
     spec = parse(doc)[0]
     with pytest.raises(SystemExit, match="keep-warm"):
         CP.make_compute(spec, "local", None, keep_warm=10)
@@ -473,7 +473,7 @@ def test_a_local_file_never_touches_the_network_or_the_cache(tmp_path):
 
 
 def test_study_captures_with_a_low_disk_drops_each_file_after_use_and_logs_once(tmp_path, monkeypatch):
-    from studygate.exp.records import Record, StudyData
+    from interplab.exp.records import Record, StudyData
     raw, hf = synced_store(tmp_path, n=4)
     os.makedirs(raw.path("waves"), exist_ok=True)
     raw.write_wave(0, [dict(unit_id=f"u{i:03d}", op="t") for i in range(4)])
@@ -595,10 +595,10 @@ def test_cli_hf_sync_uploads_to_the_folder_a_run_uses(tmp_path, monkeypatch, cap
     monkeypatch.setattr(exp_cli, "load_experiment", lambda spec: e)
     monkeypatch.setattr(H, "HfSync", Sync)
     monkeypatch.setenv("HF_TOKEN", "not-a-real-token")
-    monkeypatch.setenv("STUDYGATE_SETTINGS", str(tmp_path / "no_settings.json"))
-    monkeypatch.delenv("STUDYGATE_HF_PREFIX", raising=False)
+    monkeypatch.setenv("INTERPLAB_SETTINGS", str(tmp_path / "no_settings.json"))
+    monkeypatch.delenv("INTERPLAB_HF_PREFIX", raising=False)
     assert exp_cli.main(["hf-sync", "spec.json"]) == 0 and seen["prefix"] == "studies/my_study"
-    monkeypatch.setenv("STUDYGATE_HF_PREFIX", "team-a/studies")
+    monkeypatch.setenv("INTERPLAB_HF_PREFIX", "team-a/studies")
     assert exp_cli.main(["hf-sync", "spec.json"]) == 0 and seen["prefix"] == "team-a/studies/my_study"
     assert exp_cli.main(["hf-sync", "spec.json", "--hf-sync", "other/place"]) == 0 and seen["prefix"] == "other/place"
     capsys.readouterr()

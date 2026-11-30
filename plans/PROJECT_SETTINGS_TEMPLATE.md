@@ -8,13 +8,13 @@ keeps it current. It holds no key, token or password: only names and numbers.*
 1. **Research question.** <one or two sentences>
    **What would count as an answer.** <the result that would settle it, and the result that would not>
 2. **Budget ceiling.** <USD> for the whole project, GPU and API calls together. Set with
-   `python -m studygate.ledger init --ceiling <USD>` on <date>. Only the user raises it (`init --raise-to`).
+   `python -m interplab.ledger init --ceiling <USD>` on <date>. Only the user raises it (`init --raise-to`).
 3. **Most GPUs at once.** <n>, every session on the account counted. Also set as `max_gpu_instances` in
    `settings.json`.
-4. **Accounts set up.** Names only, never values. `python -m studygate.doctor` shows the same list.
+4. **Accounts set up.** Names only, never values. `python -m interplab.doctor` shows the same list.
    - GPU provider key (`LAMBDA_CLOUD_API`) and an SSH key on the account: <yes / no>
    - Storage token (`HF_TOKEN`) and a private dataset (`hf_dataset` in `settings.json`): <yes / no>
-   - LLM key for judged studies (`STUDYGATE_ANTHROPIC_KEY`): <yes / no / not needed>
+   - LLM key for judged studies (`INTERPLAB_ANTHROPIC_KEY`): <yes / no / not needed>
 
 ## Standing rules from the user
 

@@ -7,8 +7,8 @@ from pathlib import Path
 
 import pytest
 
-from studygate.ledger import api
-from studygate.ledger.__main__ import main
+from interplab.ledger import api
+from interplab.ledger.__main__ import main
 
 KIT = Path(__file__).resolve().parents[1]
 
@@ -161,7 +161,7 @@ def test_render_is_deterministic(root):
 def test_race_holds_the_ceiling(tmp_path):
     r = tmp_path / "race"
     api.init("10", root=r)
-    code = ("import sys\nfrom studygate.ledger import api\n"
+    code = ("import sys\nfrom interplab.ledger import api\n"
             "try:\n    api.reserve(sys.argv[2], '3', root=sys.argv[1])\nexcept api.LedgerError:\n    sys.exit(3)\n")
     env = {"PATH": os.environ.get("PATH", ""), "HOME": os.environ.get("HOME", ""), "PYTHONPATH": str(KIT)}
     procs = [subprocess.Popen([sys.executable, "-c", code, str(r), f"s{i}"], cwd=KIT, env=env) for i in range(8)]

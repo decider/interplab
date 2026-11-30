@@ -1,1 +1,1 @@
-"""Maintainer tools that are not part of the studygate package."""
+"""Maintainer tools that are not part of the interplab package."""

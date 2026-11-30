@@ -23,10 +23,10 @@ not always stop a repeat; checks in code did. So where a check exists, it is nam
   terminate a booted host. A reset connection in a wait loop ended another. The session and transport code now retry
   transient errors; still check the instance list before you assume a session died.
 - **A host's model download can hang on an open connection that carries no data.** One sat 18 minutes at 3.49 of 4 GB.
-  Look at the host (`studygate/infra/jupyter_term.py`: logs, `nvidia-smi`, open connections) rather than wait.
+  Look at the host (`interplab/infra/jupyter_term.py`: logs, `nvidia-smi`, open connections) rather than wait.
 - **A warm host refused a study's own operation file.** A host runs the code it was started with, so a study that
   attached later could not use the operation it brought, and its units failed. The file is now sent to the host when
-  the study attaches, and `validate` checks the file the way the launch does (`studygate/exp/ops.py`).
+  the study attaches, and `validate` checks the file the way the launch does (`interplab/exp/ops.py`).
 - **Check the model name the host will load, not only the spec.** The host reads its own config, not `spec.models`. Two
   launches loaded a small model for a large-model study and every unit failed. `validate` refuses the mismatch.
 - **A third host that boots late does nothing.** Two hosts claimed all units at their first claim; the third came up 14
@@ -39,16 +39,16 @@ not always stop a repeat; checks in code did. So where a check exists, it is nam
   at a cap, empty or broken outputs and wrong rates; stop the session when they look wrong. Check more often at the start.
 - **Every job longer than 5 minutes writes progress each minute and registers a stack dump.** A silent job looked stuck
   for 30 minutes while it was working, because the helper only checked that the process was alive, and no one had timed a
-  slice first. `studygate/common/progress.py` writes items done, rate and ETA; `kill -USR1 <pid>` dumps stacks.
+  slice first. `interplab/common/progress.py` writes items done, rate and ETA; `kill -USR1 <pid>` dumps stacks.
 - **A stall is no progress for 10 minutes,** whatever the process or a status line says. Wait in blocks of at most 5
-  minutes (`python -m studygate.common.watch PROGRESS.json --pid P`) so messages get through. The pool applies the same
+  minutes (`python -m interplab.common.watch PROGRESS.json --pid P`) so messages get through. The pool applies the same
   rule to a worker: its stacks are dumped, its units go back to the queue and it is closed.
 - **Time a 1 to 5% slice first and project the full run.** A scan estimated from a small model ran about ten times
   slower on a large one and could not finish. A projection over 15 minutes needs a faster design or a stated reason.
 - **Never block on a foreground wait while a watcher may fire.** A study stopped itself and held its GPU; the notice sat
   behind a 10-minute wait for something else, and the release came 7 minutes late. Run waits in the background.
 - **A failed health check with `--hold-on-fail` keeps the GPU.** The log says `HOST HELD`, and
-  `python -m studygate.exp warm status` lists it. A waiter that looked for the wrong words once missed it for 13
+  `python -m interplab.exp warm status` lists it. A waiter that looked for the wrong words once missed it for 13
   minutes. Watch for `HOST HELD`, `cancelling` and `health check failed`.
 - **A pool's controller exiting is not the end of a run.** The session still copies results and then terminates the
   host. Wait for `termination verified` before you settle, and settle from the receipt.
@@ -72,18 +72,18 @@ not always stop a repeat; checks in code did. So where a check exists, it is nam
 
 - **Results leave the disk.** Two copies of every result (a side fetcher's and the pool's) filled the disk twice; the
   controller then could not write the host's stop file and the paid host stayed open until its watchdog. Now one copy
-  is kept, verified uploads are deleted locally, fetches wait under 1 GB free (`STUDYGATE_MIN_FREE_GB`), and a small
+  is kept, verified uploads are deleted locally, fetches wait under 1 GB free (`INTERPLAB_MIN_FREE_GB`), and a small
   ballast file frees itself so the stop file can always be written.
 - **Keep free disk above 3 GB while any run is live.** Test runs once filled the disk and crashed a live driver.
   `pytest` keeps temp folders; a full suite grew to 6 GB. Delete old temp folders, or run the full suite after live
   runs end, and delete its `--basetemp` after.
 - **With less than 1 GB of disk free, pool tests fail with "timed out".** Before it fetches a result, a pool worker
-  waits up to 10 minutes for free disk (`STUDYGATE_MIN_FREE_GB`, default 1), then stops with `DiskLow`. Each pool work
+  waits up to 10 minutes for free disk (`INTERPLAB_MIN_FREE_GB`, default 1), then stops with `DiskLow`. Each pool work
   folder keeps a ballast file of about 34 MB. Two loops that built toy pools (the second was meant to run 300 times)
   had written 3.7 GB, about 110 pools, and every later pool test timed out. Check `df` before you read a pool timeout
   as a bug, and remove each work folder inside such a loop.
 - **After a disk-full crash, free disk first, then rerun the same command.** It re-attaches to the recorded host. A torn
-  last line in a reply cache is skipped on read (`studygate/common/io.py`, `read_jsonl`).
+  last line in a reply cache is skipped on read (`interplab/common/io.py`, `read_jsonl`).
 - **A re-attach after a full disk once sent the same units twice,** about 50 wasted GPU minutes, because the crash path
   put the batch back to pending. Re-attach now adopts the recorded batch's pending units.
 - **A host result file is capped at 64 MB.** An op returned two model-sized arrays; the host refused to write them
@@ -95,8 +95,8 @@ not always stop a repeat; checks in code did. So where a check exists, it is nam
 - **Large uploads run slowly from small sandboxes** (about 1 MB/s here). Run them detached.
 - **A run on this machine without the test switch started to download the real model.** A `local` run that was
   meant as a free rehearsal began to fetch the study's full model and would have filled the disk. Now `--backend local`
-  and `pool-local` refuse unless `STUDYGATE_TEST=1` is set or you pass `--real-model` on purpose
-  (`real_model_problem` in `studygate/exp/cli.py`).
+  and `pool-local` refuse unless `INTERPLAB_TEST=1` is set or you pass `--real-model` on purpose
+  (`real_model_problem` in `interplab/exp/cli.py`).
 - **A builder that drops rows must fail,** and must not write into git. One rebuilt 427 rows instead of 597 when a
   folder was missing, logged it and exited 0. Check inputs first; stop when rows drop; write summaries beside `--out`.
 - **A prep tool must never write into a raw store it reads.** A wave-file builder overwrote a real run's wave file
@@ -108,12 +108,12 @@ not always stop a repeat; checks in code did. So where a check exists, it is nam
 ## Money
 
 - **Reserve the worst case before launch; settle from receipts after.** The worst case is `max_minutes / 60 x hourly`
-  plus every judge and API cap. `python -m studygate.exp cost SPEC` prints it.
+  plus every judge and API cap. `python -m interplab.exp cost SPEC` prints it.
 - **Never extend a session or rescue a run past a step's cap without the user.** One step passed its cap by about a
   third because a deadline was extended on the agent's own say-so. A recovery may pass a cap by 25%; a deadline may be
   extended once by up to 25%; anything else is the user's decision.
 - **Recompute the ledger total from the rows on every change.** A running total kept as deltas drifted by tens of USD.
-  `python -m studygate.ledger total` sums the rows.
+  `python -m interplab.ledger total` sums the rows.
 - **Settle GPU cost from the session receipt, not telemetry.** While a host is open, telemetry shows the hard limit,
   not spend. A cost from a receipt that is an upper bound stays labeled one.
 - **Count what a judge scored.** In the kit's second paid run one of 45 judge replies hit the judge's own 200-token
@@ -128,7 +128,7 @@ not always stop a repeat; checks in code did. So where a check exists, it is nam
   the boot, the idle waits and the close, 810 s of 1,140 s in the first paid run, were in no study's receipt and nearly
   fell out of the ledger. Now the study that started the machine carries that time: `chain` prints a "money" block with
   the `ledger settle` line for each study, `warm release` prints the host's bill, and `report` adds a line
-  (`studygate/exp/chain.py`, `settle_plan`). After a failed study the warm hold's release time may not be recorded;
+  (`interplab/exp/chain.py`, `settle_plan`). After a failed study the warm hold's release time may not be recorded;
   settle that host from launch to the hold deadline.
 - **A cancelled run leaves `CANCEL` as well as `STOP`.** Removing only `STOP` before a relaunch let a new host boot and
   close unused. `run` now moves stale `STOP`, `CANCEL` and `HOLD` files aside; still check `ls <run>/`.
@@ -173,21 +173,21 @@ not always stop a repeat; checks in code did. So where a check exists, it is nam
 - **Kill processes by exact pid.** A `pkill -f` pattern ended the agent's own shell.
 - **An agent project venv may lack the API client package.** A paid writer run sat in retries for 5 minutes with no call
   made. Use an overlay environment; never install into the one live runs use.
-- **Smoke on the CPU with the test switch on.** Run the smoke with `STUDYGATE_TEST=1` and the
+- **Smoke on the CPU with the test switch on.** Run the smoke with `INTERPLAB_TEST=1` and the
   real-data variables unset. Without it a smoke once downloaded 11.7 GB of real model shards and stalled a live pool.
 
 ## Tests and checks
 
 - **A test environment without torch skips hundreds of tests and still reports green.** A merge was gated on such a
-  run. `studygate/common/pytest_guards.py` refuses a whole-suite run without torch and fails a run with 20 or more torch
-  skips (`STUDYGATE_ALLOW_NO_TORCH=1` accepts it).
+  run. `interplab/common/pytest_guards.py` refuses a whole-suite run without torch and fails a run with 20 or more torch
+  skips (`INTERPLAB_ALLOW_NO_TORCH=1` accepts it).
 - **A cleanup removed a helper's whole work folder.** pytest deletes the `--basetemp` folder when it starts, so the
   guard refuses a folder that holds a checkout, the home folder or a root.
 - **A paid run would have reused a test run's results.** A run only sends units that have no result yet. After a
   rehearsal with the tiny test model, a real run would have counted those results as done, spent nothing and reported
   test data as the study's answer. Test runs and real runs are now kept apart: the first run marks the study, a real run
-  on a test run (or the reverse) is refused, and `python -m studygate.exp clear-test SPEC` moves a test run aside
-  (`run_mode`, `mode_problems` in `studygate/exp/experiment.py`).
+  on a test run (or the reverse) is refused, and `python -m interplab.exp clear-test SPEC` moves a test run aside
+  (`run_mode`, `mode_problems` in `interplab/exp/experiment.py`).
 - **Run suites from a separate checkout, never the one a live run uses.** The study command writes `.live_run.lock`
   there and the test setup refuses to start while its pid is alive. After a restart a new process can share a dead
   holder's pid and look live: check `ps -p N`, then retry.

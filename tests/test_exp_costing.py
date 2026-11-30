@@ -1,12 +1,12 @@
-"""The receipts cost model (studygate/exp/costing.py): receipts cite real files, the time rule matches the studies that
-applied it by hand, and `python -m studygate.exp cost` adds the model only for a study that asks for it."""
+"""The receipts cost model (interplab/exp/costing.py): receipts cite real files, the time rule matches the studies that
+applied it by hand, and `python -m interplab.exp cost` adds the model only for a study that asks for it."""
 import json
 import os
 
 import pytest
 
-from studygate.exp import cli
-from studygate.exp import costing as C
+from interplab.exp import cli
+from interplab.exp import costing as C
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 STUDIES = os.path.join(ROOT, "studies")
@@ -97,8 +97,8 @@ def test_phases_need_sources_and_known_receipts():
 
 
 STUDY_WITH_PHASES = '''
-from studygate.exp import costing as C
-from studygate.exp.experiment import Experiment
+from interplab.exp import costing as C
+from interplab.exp.experiment import Experiment
 
 
 class Study(Experiment):
@@ -136,7 +136,7 @@ def test_cost_cli_is_additive(tmp_path, capsys):
     m = rows["cost_model"]
     assert m["expected"]["work_min"] == pytest.approx(2.4 + 10.0 + 4.8)
     assert m["max_minutes"] == 60 and m["max_minutes_by_rule"] == 60 and m["worst_usd"] == rows["gpu_usd"]
-    assert "Cost (studygate/exp/costing.py" in out
+    assert "Cost (interplab/exp/costing.py" in out
 
 
 def test_a_study_that_attaches_to_a_warm_host_has_no_boot_allowance_in_the_rule():

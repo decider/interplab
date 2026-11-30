@@ -16,7 +16,7 @@ rented GPU, return the answers we already know, stay inside its caps, and leave 
 The second study attaches to the GPU the first one leaves warm, so one machine serves both.
 
 **How it runs.** One command, the pipeline of studies:
-`python -m studygate.exp chain studies/surprisal_demo/study.json studies/length_demo/study.json --backend lambda
+`python -m interplab.exp chain studies/surprisal_demo/study.json studies/length_demo/study.json --backend lambda
 --allow-launch --wait-capacity 30 --keep-going`. `--keep-going` is set because this pilot is about the machinery: the
 second study should run even if the first misses its bar, and each bar is still reported as it falls. A cancelled run,
 a refusal or an error stops the chain all the same. `length_demo` caps a reply at 600 tokens. No pilot was run for that

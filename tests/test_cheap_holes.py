@@ -4,11 +4,11 @@ import json
 
 import pytest
 
-from studygate.exp import cli
-from studygate.exp.compute import LocalCompute
-from studygate.exp.spec import SpecError, load_spec, spec_hash
-from studygate.infra import gpu_session
-from studygate.ledger import api as LG
+from interplab.exp import cli
+from interplab.exp.compute import LocalCompute
+from interplab.exp.spec import SpecError, load_spec, spec_hash
+from interplab.infra import gpu_session
+from interplab.ledger import api as LG
 from tests.test_exp_caller import lambda_spec
 from tests.test_exp_framework import cpu_doc, exp_for, ids, make_study
 
@@ -54,7 +54,7 @@ def test_an_op_file_change_changes_the_code_hash(tmp_path):
 @pytest.fixture
 def ledger(tmp_path, monkeypatch):
     root = tmp_path / "ledger"
-    monkeypatch.setenv("STUDYGATE_LEDGER", str(root))
+    monkeypatch.setenv("INTERPLAB_LEDGER", str(root))
     return root
 
 
