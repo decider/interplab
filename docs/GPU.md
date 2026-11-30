@@ -46,7 +46,8 @@ python -m studygate.exp run SPEC --backend lambda --experimental --allow-launch 
    rented GPU needs `--experimental` and `--allow-launch` on any `--backend`, also `pool-local`; an emulated local
    host needs neither. An automatic take of an offered warm host happens only inside a `--backend lambda` run, which
    already passed `--experimental`. `exp interactive` skips the rules, the smoke test and the lock, so it
-   refuses a paid backend outright.
+   refuses a paid backend outright. Under `STUDYGATE_TEST=1` every paid route refuses, flag or not: a rented GPU would
+   only run the tiny test model.
 1. **Gates.** The ledger should hold the worst case under the study id (`ledger reserve`). `run` refuses without it,
    but `--no-ledger` skips the check, so it is a rule the agent follows, not a wall. The
    design rules run in `run` mode: errors, a passing smoke for this exact spec, locked fields unchanged. When the

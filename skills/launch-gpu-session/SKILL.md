@@ -24,7 +24,8 @@ credentials goes to the host, so every model repository the job reads must be un
   does not cover it. It reads command text only and is not a wall.
 - Smoke passed for the exact spec (`python -m studygate.exp smoke SPEC`), and `cost SPEC` is under the cap.
 - A study that ran under `STUDYGATE_TEST=1` is a test run: `run` refuses until
-  `python -m studygate.exp clear-test SPEC` moves it aside.
+  `python -m studygate.exp clear-test SPEC` moves it aside. Unset `STUDYGATE_TEST` in the launching shell too: every
+  paid route refuses a test run.
 
 ## Launch a study
 

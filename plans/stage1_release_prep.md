@@ -52,8 +52,10 @@ gpugate, spendlock); the rename is a mechanical last step once it is chosen.
   An independent review then found two more routes that skipped the flag: a run on a free backend that attaches to a
   paid warm host (`--shared-host`), and `gpu_board take`. Both now refuse, and both are in the test list of paid
   entry points.
-- **`docs/LIMITS.md` waits for the user's read.** It lists 30 open ways around the checks and a table of what stage 1
-  closed.
+- **`docs/LIMITS.md` waits for the user's read.** It lists 35 open ways around the checks and a table of what was
+  closed. Stage 1 left 30 open; a later fresh review (30 November) closed four more gaps and added four open items, and
+  a check of that work added one more (the key and host-file checks read text, not running code). A last check of the
+  launch hook closed five more ways to hide a launch and lists the rest under item 26; the count stays 35.
 
 Not done: the CI workflow in `.github/workflows/tests.yml` has never run, because GitHub only runs workflows at a
 repository's root. It runs once the kit has its own repository. `chain` without `--keep-warm` now boots one GPU per

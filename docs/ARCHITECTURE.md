@@ -149,13 +149,20 @@ lists, `extensions` and `amendments`. `smoke` and `validate` never lock.
 - **Hashed (the locked fields):** `question`, the primary measure, `bar`, `stop_rule`, `cap_usd`,
   `hardware.max_minutes`, `hardware.max_gpus`, `arms`, `seeds`, `generation` and `waves`; `rule_packs` too, when it is set.
 - **Not hashed:** `models`, `ops`, `evaluators`, `health`, `controls`, `claims`, GPU types and prices, and `study.py`.
-  (`study.py` and the op files are covered by the smoke receipt's `code_hash`, not by the lock.)
+  (`study.py` and the op files are covered by the smoke receipt's `code_hash`, not by the lock. Each `run` also writes
+  `run_code_hash`, the hash of the study code it used, into `lock.json`; that field is a record, not a locked field.)
   Changing a spec field or a code file makes the smoke receipt stale, so run `smoke` again; no amendment is needed. Treat these as
   locked by habit: do not change them after you have seen data.
 - **Deadline extension:** raising `hardware.max_minutes` once, by at most 25%, with nothing else changed, is allowed
   without an amendment and is logged in `extensions`.
 - **Amendment:** any other change to a locked field is refused until you run `run --amend "<the user's words>"`.
   The text is stored in `amendments` with the old and new hash. Nothing checks that the words are real.
+- **Analyze and report:** `analyze` and `report` refuse when the locked fields differ from `lock.json`, or when the
+  study has data but no lock (`analysis_problems` in `experiment.py`). So the spec a verdict is scored on is checked
+  against the locked plan or a recorded amendment. The analysis code is not locked: `analyze()` in `study.py` can change
+  after the data. That is only flagged: `analysis.json` stores the code hash, and `report` puts a warning at the top
+  when it differs from `run_code_hash` in `lock.json` (the code the last run used; a new smoke does not move it). A
+  lock written before that field existed falls back to the smoke receipt's `code_hash`.
 - **Limits, plainly:** the lock is a plain JSON file in the repository, not signed or time-stamped. Deleting it makes
   the next `run` write a fresh one only for a study with no data yet; with data the run is refused (rule `lock_missing`;
   see LIMITS item 2). Editing the hashes by hand removes the refusal. Git history is the only outside
@@ -305,6 +312,8 @@ are kept apart (`run_mode`, `mode_problems` and `clear_test` in `experiment.py`)
 - `python -m studygate.exp clear-test SPEC` moves the test run aside to `<raw store>.test-<time>/` (raw store, lock,
   results, receipts, `RESULTS.md`; the smoke receipt stays). It refuses if anything came from a real run, or if a warm
   host of the study may still be up.
+- **No test run on a paid GPU.** Under `STUDYGATE_TEST=1` every paid route refuses, `--experimental` or not: a rented GPU
+  would only run the tiny test model (`paid.problem` in `studygate/common/paid.py`).
 - **Real-model guard.** `--backend local` or `pool-local` runs on this machine. Without `STUDYGATE_TEST=1` it is refused
   unless you pass `--real-model`, because it would download the study's real model to this machine
   (`real_model_problem` in `cli.py`).

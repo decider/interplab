@@ -92,6 +92,8 @@ python -m studygate.exp report  studies/<id>/study.json    # RESULTS.md skeleton
 - Decide with the pre-registered primary measure, the bar and the stop rule, literally. A result between the bars goes
   to the user. Label everything else exploratory (`explore`); do not report "some readout worked" across many.
 - Before you write a number, find it in `results/analysis.json`. Do not copy from memory or a helper's summary.
+- `analyze` and `report` refuse when `study.json` no longer matches `lock.json`. Restore the file, or record the
+  user's words with `run --amend`; never edit `lock.json` to match.
 
 ## 6. Write up
 

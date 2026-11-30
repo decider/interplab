@@ -233,8 +233,8 @@ def main_from_args(a):
     from studygate.exp import compute as CP
     from studygate.exp.experiment import load_experiment
     is_paid = a.backend == "lambda"
-    if is_paid and not getattr(a, "experimental", False):      # first: before any ledger read or network call
-        print("refused: " + paid.REFUSAL)
+    if is_paid and paid.problem(getattr(a, "experimental", False)):   # first: before any ledger read or network call
+        print("refused: " + paid.problem(getattr(a, "experimental", False)))   # no flag, or a test run (STUDYGATE_TEST=1)
         return 1
 
     def check(spec, first):

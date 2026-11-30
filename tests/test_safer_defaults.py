@@ -41,35 +41,35 @@ def nothing_reachable(tmp_path, monkeypatch):
 LAUNCH_FLAGS = ["--allow-launch", "--wait-capacity", "5"]
 
 
-def _exp_run(tmp_path):
-    return cli.main(["run", "s.json", "--backend", "lambda", *LAUNCH_FLAGS])
+def _exp_run(tmp_path, *extra):
+    return cli.main(["run", "s.json", "--backend", "lambda", *LAUNCH_FLAGS, *extra])
 
 
-def _exp_chain(tmp_path):
-    return cli.main(["chain", "a.json", "b.json", "--backend", "lambda", *LAUNCH_FLAGS])
+def _exp_chain(tmp_path, *extra):
+    return cli.main(["chain", "a.json", "b.json", "--backend", "lambda", *LAUNCH_FLAGS, *extra])
 
 
-def _core_launch(tmp_path):
+def _core_launch(tmp_path, *extra):
     sys.argv = ["launch", "start", "--allow-launch", "--spec", "x.json", "--session", str(tmp_path / "s"),
-                "--types", "gpu_1x_a10", "--wait-capacity", "5"]
+                "--types", "gpu_1x_a10", "--wait-capacity", "5", *extra]
     return launch.main()
 
 
-def _lambda_session(tmp_path):
+def _lambda_session(tmp_path, *extra):
     sys.argv = ["ls", "launch", "--allow-launch", "--job", str(tmp_path), "--state", str(tmp_path / "s"), "--setup", "x",
-                "--run", "y", "--done-phase", "all_done", "--types", "gpu_1x_a10"]
+                "--run", "y", "--done-phase", "all_done", "--types", "gpu_1x_a10", *extra]
     return ls.main()
 
 
-def _shared_host(tmp_path):
+def _shared_host(tmp_path, *extra):
     return SH.main(["start", "--dir", str(tmp_path / "h"), "--max-minutes", "60", "--reserved-usd", "5",
-                    "--hourly-usd", "0.86", "--types", "gpu_1x_a10", "--allow-launch", "--wait-capacity", "5"])
+                    "--hourly-usd", "0.86", "--types", "gpu_1x_a10", "--allow-launch", "--wait-capacity", "5", *extra])
 
 
-def _gpu_pool(tmp_path):
+def _gpu_pool(tmp_path, *extra):
     return GP.main(["run", "--work", str(tmp_path / "w"), "--adapter", "studygate.infra.gpu_pool_toy:ToyAdapter",
                     "--max-gpus", "1", "--max-usd", "5", "--max-minutes", "30", "--hourly-usd", "2",
-                    "--backend", "lambda", *LAUNCH_FLAGS])
+                    "--backend", "lambda", *LAUNCH_FLAGS, *extra])
 
 
 def _paid_host_dir(tmp_path, kind="lambda"):
@@ -79,14 +79,15 @@ def _paid_host_dir(tmp_path, kind="lambda"):
     return str(d)
 
 
-def _exp_run_shared_free_backend(tmp_path):
+def _exp_run_shared_free_backend(tmp_path, *extra):
     return cli.main(["run", "s.json", "--backend", "pool-local", "--shared-host", _paid_host_dir(tmp_path),
-                     "--allow-launch"])
+                     "--allow-launch", *extra])
 
 
-def _gpu_board_take(tmp_path):
+def _gpu_board_take(tmp_path, *extra):
     from studygate.infra import gpu_board
-    return gpu_board.main(["take", "--offer", "o1", "--dir", str(tmp_path / "h"), "--reserved-usd", "2", "--step", "X"])
+    return gpu_board.main(["take", "--offer", "o1", "--dir", str(tmp_path / "h"), "--reserved-usd", "2", "--step", "X",
+                           *extra])
 
 
 # every entry point that can rent a Lambda GPU; a new one is added here
@@ -107,6 +108,33 @@ def test_every_paid_entry_point_refuses_without_experimental(tmp_path, monkeypat
     assert rc not in (0, None), name
     assert " ".join(MESSAGE.split()) in " ".join(shown.split()), (name, shown)
     assert not (tmp_path / "s").exists() and not (tmp_path / "w").exists() and not (tmp_path / "h").exists()
+
+
+@pytest.mark.parametrize("name,call", ENTRY_POINTS, ids=[n for n, _ in ENTRY_POINTS])
+def test_every_paid_entry_point_refuses_a_test_run_even_with_experimental(tmp_path, monkeypatch, capsys,
+                                                                          nothing_reachable, name, call):
+    """STUDYGATE_TEST=1 on a paid route would rent a GPU to run the tiny test model: refused first, flag or no flag."""
+    monkeypatch.setattr(sys, "argv", list(sys.argv))
+    monkeypatch.setenv("STUDYGATE_TEST", "1")
+    try:
+        rc = call(tmp_path, "--experimental")
+    except SystemExit as e:
+        rc = e.code
+    shown = capsys.readouterr().out + str(rc)
+    assert rc not in (0, None), name
+    assert " ".join(paid.TEST_REFUSAL.split()) in " ".join(shown.split()), (name, shown)
+    assert not (tmp_path / "s").exists() and not (tmp_path / "w").exists() and not (tmp_path / "h").exists()
+
+
+def test_the_test_refusal_follows_the_switch(monkeypatch):
+    monkeypatch.setenv("STUDYGATE_TEST", "1")
+    assert paid.problem(True) == paid.TEST_REFUSAL and paid.problem(False) == paid.TEST_REFUSAL
+    with pytest.raises(SystemExit, match="STUDYGATE_TEST=1"):
+        paid.require(True)
+    monkeypatch.setenv("STUDYGATE_TEST", "0")
+    assert paid.problem(True) is None and paid.problem(False) == paid.REFUSAL
+    monkeypatch.delenv("STUDYGATE_TEST")
+    assert paid.problem(True) is None
 
 
 def test_the_refusal_text_is_the_shared_one():
@@ -259,6 +287,56 @@ def test_every_amendment_is_printed_at_the_top_of_the_report(tmp_path, clean, ca
     assert written.index("user: put the bar back") < written.index("## Short answer")
 
 
+# ------------------------------------------------------------------------------------------------ analyze and report follow the lock
+def _edit(spec, doc, **over):
+    doc = dict(doc, **over)
+    with open(spec, "w") as fh:
+        json.dump(doc, fh)
+    return doc
+
+
+def test_analyze_and_report_refuse_a_spec_changed_after_the_lock(tmp_path, clean, capsys):
+    import os
+    doc = cpu_doc()
+    spec = _with_receipt(tmp_path, doc)
+    assert cli.main(["run", spec, "--backend", "local"]) == 0
+    assert cli.main(["analyze", spec]) == 0                                  # the plan as locked: fine
+    exp = exp_for(tmp_path, spec)
+    before = open(exp.record.path("results", "analysis.json")).read()
+    _edit(spec, doc, bar=dict(measure="n_ok", rule=">=", threshold=0))       # the bar moved after the data, no amendment
+    capsys.readouterr()
+    for cmd in ("analyze", "report"):
+        assert cli.main([cmd, spec]) == 1, cmd
+        out = " ".join(capsys.readouterr().out.split())
+        assert out.startswith("refused:") and "locked_unchanged" in out and "--amend" in out and "git checkout" in out
+    assert open(exp.record.path("results", "analysis.json")).read() == before   # no new verdict was written
+    assert not os.path.exists(exp.record.path("RESULTS.md"))                  # report did not use the stored analysis
+    with pytest.raises(Exception, match="locked_unchanged"):                    # the library path refuses as well
+        exp_for(tmp_path, spec).do_analyze()
+    _edit(spec, doc)                                                         # restored: scored again
+    assert cli.main(["report", spec]) == 0
+    _edit(spec, doc, bar=dict(measure="n_ok", rule=">=", threshold=0))       # recorded in the user's words: scored
+    exp = exp_for(tmp_path, spec)
+    exp.record.write_smoke_receipt(dict(spec_hash=spec_hash(exp.spec), code_hash=exp.code_hash(), passed=True))
+    assert cli.main(["run", spec, "--backend", "local", "--amend", "user: lower the bar to 0"]) == 0
+    capsys.readouterr()
+    assert cli.main(["report", spec]) == 0
+    text = capsys.readouterr().out
+    assert "user: lower the bar to 0" in text and "n_ok >= 0" in text        # the stored analysis was redone
+
+
+def test_analyze_refuses_data_without_a_lock(tmp_path, clean, capsys):
+    import os
+    spec = _with_receipt(tmp_path, cpu_doc())
+    assert cli.main(["run", spec, "--backend", "local"]) == 0
+    os.remove(exp_for(tmp_path, spec).record.path("lock.json"))
+    capsys.readouterr()
+    assert cli.main(["analyze", spec]) == 1
+    out = " ".join(capsys.readouterr().out.split())
+    assert out.startswith("refused:") and "lock_missing" in out and "lock.json is missing" in out
+    assert cli.main(["report", spec]) == 1
+
+
 def test_a_shared_host_record_decides_whether_it_is_paid(tmp_path):
     assert SH.host_is_paid(_paid_host_dir(tmp_path)) is True
     assert SH.host_is_paid(_paid_host_dir(tmp_path, "local")) is False
@@ -324,3 +402,85 @@ def test_the_lock_missing_text_says_to_copy_only_the_study_files(tmp_path, clean
     assert cli.main(["run", spec, "--backend", "local"]) == 1
     out = " ".join(capsys.readouterr().out.split())
     assert "copy only study.json, study.py" in out and "copy the study folder" not in out
+
+
+# ------------------------------------------------------------------------------------------------ analysis code changed after the run
+def test_report_warns_when_the_analysis_code_changed_since_the_run(tmp_path, clean, capsys):
+    """The lock covers the spec, not study.py. A changed analyze() is not refused, but analysis.json records the code
+    hash and the report says at the top that the code changed since the run (``run_code_hash`` in lock.json)."""
+    import os
+    from tests.test_exp_framework import STUDY_PY
+    spec = _with_receipt(tmp_path, cpu_doc())
+    assert cli.main(["run", spec, "--backend", "local"]) == 0
+    exp = exp_for(tmp_path, spec)
+    ran = exp.record.smoke_receipt()["code_hash"]
+    assert exp.record.lock()["run_code_hash"] == ran                          # the run stored the code it used
+    a = exp.do_analyze()
+    assert a["code_hash"] == a["run_code_hash"] == ran and "warning" not in a and a["bar"]["met"] is True
+    assert a["run_code_source"] == "lock.json"
+    assert "changed since the run" not in exp.report()
+    study_py = os.path.join(os.path.dirname(spec), "study.py")
+    with open(study_py, "w") as fh:                                           # analyze() edited after the data: the bar flips
+        fh.write(STUDY_PY.replace("n_ok=len(", "n_ok=0 * len("))
+    capsys.readouterr()
+    assert cli.main(["report", spec]) == 0                                   # the stored analysis came from the old code
+    out = capsys.readouterr().out
+    assert out.startswith("warning: the analysis code changed since the run")      # the log line, then the report
+    text = out[out.index("# demo: results"):]
+    lines = text.splitlines()
+    assert lines[2].startswith("**Warning: the analysis code changed since the run.")
+    assert text.index("analysis code changed") < text.index("## Short answer") and "is not met" in text
+    assert ran[:12] in lines[2]
+    stored = exp_for(tmp_path, spec).record.analysis()                       # report scored again with today's code
+    assert stored["code_hash"] != stored["run_code_hash"] == ran and "changed since the run" in stored["warning"]
+    capsys.readouterr()
+    assert cli.main(["analyze", spec]) == 0                                  # analyze shows it too, and still scores
+    assert "changed since the run" in capsys.readouterr().out
+    exp = exp_for(tmp_path, spec)                                            # a new smoke does not move "the code that ran"
+    exp.record.write_smoke_receipt(dict(spec_hash=spec_hash(exp.spec), code_hash=exp.code_hash(), passed=True))
+    text = exp_for(tmp_path, spec).report()
+    assert "changed since the run" in text and ran[:12] in text and "in lock.json" in text
+
+
+def test_a_fresh_smoke_after_editing_analyze_does_not_hide_the_warning(tmp_path, clean, capsys):
+    """Edit analyze() after the run, smoke again through the command line: the smoke receipt now holds the new code
+    hash, but lock.json still holds the one the run used, so the report still warns. Smoke never touches lock.json."""
+    import os
+    from tests.test_exp_framework import STUDY_PY
+    spec = _with_receipt(tmp_path, cpu_doc())
+    assert cli.main(["run", spec, "--backend", "local"]) == 0
+    ran = exp_for(tmp_path, spec).record.lock()["run_code_hash"]
+    with open(os.path.join(os.path.dirname(spec), "study.py"), "w") as fh:
+        fh.write(STUDY_PY.replace("n_ok=len(", "n_ok=0 * len("))
+    lock_before = exp_for(tmp_path, spec).record.lock()
+    capsys.readouterr()
+    assert cli.main(["smoke", spec, "--no-pool-local"]) == 0
+    exp = exp_for(tmp_path, spec)
+    assert exp.record.smoke_receipt()["code_hash"] == exp.code_hash() != ran                # the smoke saw the new code
+    assert exp.record.lock() == lock_before                                                  # and left the lock alone
+    capsys.readouterr()
+    assert cli.main(["report", spec]) == 0
+    out = capsys.readouterr().out
+    text = out[out.index("# demo: results"):]
+    assert text.splitlines()[2].startswith("**Warning: the analysis code changed since the run.")
+    assert ran[:12] in text and "in lock.json" in text
+    assert cli.main(["run", spec, "--backend", "local"]) == 0                               # a new run on the new code
+    assert exp_for(tmp_path, spec).record.lock()["run_code_hash"] == exp.code_hash()
+    assert "changed since the run" not in exp_for(tmp_path, spec).report()
+
+
+def test_an_older_lock_without_the_run_code_hash_falls_back_to_the_smoke_receipt(tmp_path, clean):
+    import os
+    from tests.test_exp_framework import STUDY_PY
+    spec = _with_receipt(tmp_path, cpu_doc())
+    assert cli.main(["run", spec, "--backend", "local"]) == 0
+    exp = exp_for(tmp_path, spec)
+    lock = exp.record.lock()
+    ran = lock.pop("run_code_hash")
+    lock.pop("run_code_at")
+    exp.record.write_lock(lock)                                              # a lock from before the field existed
+    assert exp_for(tmp_path, spec).ran_code_hash() == (ran, "smoke_receipt.json")
+    with open(os.path.join(os.path.dirname(spec), "study.py"), "w") as fh:
+        fh.write(STUDY_PY.replace("n_ok=len(", "n_ok=0 * len("))
+    text = exp_for(tmp_path, spec).report()
+    assert "changed since the run" in text and "in smoke_receipt.json" in text

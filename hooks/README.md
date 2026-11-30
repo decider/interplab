@@ -2,38 +2,79 @@
 
 `python -m studygate.exp run --backend lambda` checks the budget ledger before it rents a GPU. But that check is a rule
 your agent follows: the `--no-ledger` flag skips it, and a lower-level launcher does not ask at all. This folder holds a
-small hook that narrows those gaps for agent tools that run hooks before shell commands. It is a guard against
-shortcuts and slips, not a wall.
+small hook that narrows those gaps for agent tools that run hooks before shell commands. It is a seatbelt against
+mistakes, not a wall against a script that sets out to get past it.
 
 **What it does.** Before the agent runs any shell command, its tool sends the command to `hooks/launch_gate.py`. The
-gate lets every free command through. It blocks a command that would rent a GPU when:
+gate reads the command's text. It lets every free command through. It blocks a command that would rent a GPU when:
 
-- the command passes `--no-ledger`, or sets `STUDYGATE_LEDGER` or `STUDYGATE_SETTINGS` anywhere on the same line (in the
-  launch command itself, or with `export` before it);
+- the command passes `--no-ledger`, or sets, or may set, `STUDYGATE_LEDGER`, `STUDYGATE_SETTINGS` or
+  `STUDYGATE_MAX_INSTANCES` earlier on the same line. That covers these named forms: `NAME=`, `NAME+=`, `export`,
+  `printf -v NAME`, `read NAME`, any other word that holds the name, and a wrapper (`bash -c`, `sh -c`, `env ... sh -c`,
+  `eval`) whose wrapped command runs with the variable too. It also covers `source FILE`, `. FILE`, `set -a`,
+  `env $(...)`, `export $N=...`, and a shell told to read a file first (`BASH_ENV=`, `ENV=`, `--rcfile`,
+  `--init-file`), since the gate cannot see which variables those set. This holds for a run with
+  `--shared-host DIR` on any backend, `local` too: a shared host may be a rented GPU, and the gate cannot tell from the
+  text. With `--shared-host` on a free backend the gate does not look up the reservation itself; `run` does that when
+  the host's record says it is rented;
 - a study it names has no reservation in the ledger as large as its worst case. Every study of a `chain` is checked.
   For `interactive` the gate also asks for the whole worst case, though the command itself needs only its `--max-usd`;
 - it uses a lower-level launcher, which checks neither the design nor the ledger. `studygate.core.launch start`,
   `studygate.infra.lambda_session launch` and `studygate.infra.shared_host start` are always blocked, even for an
   emulated host. `studygate.infra.gpu_pool run` is blocked unless every backend it names is `local` or `fake-lambda`;
-- the gate cannot tell what the command would do: it cannot find or read a study the command names, the backend or
-  the study is a shell variable, the launch is piped into a shell, the arguments come from `xargs`, or the quotes do
-  not balance;
-- the launch is written as Python code (`python -c`, or a here-document fed to Python) that names the rented backend
-  in a string or calls one of the launchers.
+- the launch is written as Python code (`python -c`, a here-document or code piped into Python) that names the rented
+  backend in a string, calls a launcher, or runs a module or a command line it builds (`runpy`, `os.system`,
+  `subprocess`).
+
+It also blocks, on any backend (`local` too), a study or launcher command it cannot read:
+
+- a word holds shell expansion: a `$` (which covers `$VAR`, `${IFS}`, `$(...)` and ANSI-C quoting `$'\x6c...'`), a
+  backtick, a brace list or sequence (`{a,b}`, `{a..b}`), or a glob in an option or the backend;
+- Python is started on a module or file whose name the shell builds (`python -m $M run`);
+- the line names a launch anywhere (even inside quotes) and a wrapper's words hold expansion (`bash -c "$(...)"`,
+  `eval "$(...)"`), or the line holds process substitution (`<(...)`, `>(...)`) or defines a shell function or an alias;
+- it cannot find or read a study the command names, the launch is piped into a command that names a shell or `xargs`
+  (`| bash`, `| env -i bash`, `| busybox sh`), the arguments come from `xargs`, or the quotes do not balance.
+
+The reason it gives is plain: `the launch gate cannot read this command ... Write the options out plainly`. Three
+things stay allowed so that plain runs still pass, but only when the run is not inside a wrapper: `NAME=value` before
+the command (`PYTHONPATH=$PWD python -m ...`), a variable as the file after a redirect (`> $LOG`), and a `$` in the
+words of `--amend` (`--amend "cost $5 more"`).
+The words of `--amend` may not run a command (`$(...)`, a backtick) or name a variable (`$NAME`). Inside a wrapper
+(`bash -c '...'`) no `$` is allowed at all.
+
+**Two habits to change when the gate is on.** It fails closed, so a few ordinary lines are refused too:
+
+- A paid launch must not share a line with `set -a; . ./.env; set +a` or `source .venv/bin/activate`: the gate cannot
+  see what a sourced file sets. Export the keys in your shell before you start the agent (or in your shell profile),
+  and call `.venv/bin/python -m studygate.exp run ...` or `uv run python -m studygate.exp run ...` instead of
+  activating the environment.
+- In a `run` or `chain` command, a study path that holds `$HOME` or another variable is refused, on every backend.
+  Write the path out.
 
 It reads through the usual wrappers: a command handed to `bash -c`, `sh -c`, `eval`, `env -S` or `ssh`, an option cut
-short to its first letters, a line continued with a backslash, and the package's other entry point. A command that
-names `--backend` more than once is judged on every value. A command that the gate recognises as a paid launch is not
-let through unchecked.
+short to its first letters, a line continued with a backslash, the package's other entry points
+(`studygate/exp/cli.py`, `studygate/exp/__main__.py`, the folder `studygate/exp/`), and `cd studygate && python -m exp
+run`. A command that names `--backend` more than once is judged on every value.
 
 The agent sees the reason, for example: `refused by the launch gate (hooks/launch_gate.py): the budget ledger holds
 0.00 USD for step 'my_study'; this run's worst case is 2.58 USD. Reserve it first: ...`
 
-**What it does not do.**
+**What it does not do.** The gate reads text, and a text check cannot be complete. A script written to get past it
+can. These are the ways we know of (the same list is in [docs/LIMITS.md](../docs/LIMITS.md), item 26):
 
-- **It reads the text of a command, nothing else.** A launch started from inside a script, a Makefile or a notebook, or
-  by a tool other than the agent's shell, is not seen. Python code that builds its launch in a way the gate does not
-  know is not seen either. A command it does not recognise passes.
+- **A launch the text does not show.** A launch started from inside a script, a Makefile (`make run`) or a notebook,
+  or by a tool other than the agent's shell, is not seen. Neither is one that uses an alias or a shell function
+  defined in an earlier command or a sourced file, a variable set by an earlier command, or a file written and then
+  run, on the same line or a later one (`echo ... > x.sh; bash x.sh`, `sh run.sh`, `python job.py`).
+- **Another copy of the package.** A copy or link made on the same line or earlier (`cp -r studygate/exp /tmp/e`,
+  `ln -s`), a `PYTHONPATH` that points at another copy, or a run from inside `studygate/exp` itself
+  (`cd studygate/exp && python cli.py run ...`) is not recognised. From inside the `studygate` folder only
+  `python -m exp`, `python exp/` and `python exp/cli.py` are read.
+- **Another folder.** `env -C DIR` runs the launch in another folder, so the gate may check a different `study.json`
+  from the one that runs. A glob that matches a file named like an option or a study is not read either.
+- **Python code that builds its own command line** in a way the gate does not know (code in a file, code read from
+  another file, names joined from pieces such as `'lam' + 'bda'`).
 - **It does not know whether you approved the spend.** That is still your word in the session.
 - **It is not a limit at the provider.**
 - **It looks once, at launch.** It compares the reservation with the worst case. It does not look at

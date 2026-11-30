@@ -127,6 +127,28 @@ def _usd(x):
     return None if x is None else round(float(x), 4)
 
 
+def resume_code_problems(adapter, files, env=None):
+    """The launch checks (``gpu_session.prelaunch_check``) for code a resume sends to a live host: no file may hold a key
+    pattern or the value of a key variable, and a host Python file may not import ``studygate`` or name a key variable.
+    ``files`` are (name, bytes) pairs: the exact bytes that will be sent, so a file changed on disk after it was read
+    cannot slip past. The names and shapes come from the adapter's host config, as at launch (the kit's host config if
+    it has none)."""
+    try:
+        cfg = adapter.cfg()
+        names, shapes = cfg["host.key_vars"], cfg["host.key_patterns"]
+    except Exception:   # noqa: BLE001  an adapter without a host config: the kit's own lists
+        from studygate.common.hostcfg import HOST_CONFIG
+        from studygate.host import nm_config
+        cfg = nm_config.load(HOST_CONFIG, test=False)
+        names, shapes = cfg["host.key_vars"], cfg["host.key_patterns"]
+    out = []
+    for name, data in files:
+        out += gpu_session.bytes_key_problems(name, data, shapes, names, env)
+        if name.endswith(".py"):
+            out += gpu_session.host_source_problems(name, data, names)
+    return out
+
+
 # ------------------------------------------------------------------------------------------------------ the adapter
 class PoolAdapter:
     """Base class of an experiment adapter (see the module doc). Subclass it, or offer the same methods."""
@@ -934,6 +956,7 @@ class Worker:
             restart = False
             on_host = set(self.net(self.hs.t.jlist))
             done = cio.read_json(self.path("code_uploads.json"), {}, missing_ok=True) or {}
+            todo = []
             for f in files:
                 f = os.path.abspath(f)
                 rel = os.path.relpath(f, root)
@@ -948,12 +971,18 @@ class Worker:
                 sha = nm_orders.sha256_bytes(data)
                 if name in on_host and nm_orders.sha256_bytes(self.net(self.hs.t.jget, name, True)) == sha:
                     continue                      # the host already has exactly this file
+                todo.append((name, src, data, sha))
+            if not found:
+                return dict(ok=False, error=f"no job code files found under {code_dir}")
+            bad = resume_code_problems(p.adapter, [(name, data) for name, _, data, _ in todo])
+            if bad:                               # nothing is sent: the hold stays, fix and resume again
+                return dict(ok=False, error="refused: nothing was uploaded. " + "; ".join(bad)[:600] + ". "
+                            + gpu_session.KEY_REFUSAL, problems=bad)
+            for name, src, data, sha in todo:
                 self.net(self.session.transport.jput, name, data)
                 done[name] = sha
                 sent.append(name)
                 restart = restart or name in CORE_HOST_FILES   # a running host does not re-read these: restart it
-            if not found:
-                return dict(ok=False, error=f"no job code files found under {code_dir}")
             nm_orders.atomic_json(self.path("code_uploads.json"), done)
             n = max(nm_orders.list_numbered(list(self.hs.sent) + list(self.net(self.hs.t.jlist)),
                                             nm_orders.RELOAD_RE), default=0) + 1
@@ -1398,7 +1427,8 @@ class Pool:
     def resume(self, code_dir):
         """End a hold on fail by going on: every live worker uploads the code files from ``code_dir`` and reloads its
         host; when all did, the hold is lifted and the pending units run. Returns ``dict(ok, errors)``; on a failed
-        upload or reload the hold stays (fix and resume again, or cancel)."""
+        upload or reload the hold stays (fix and resume again, or cancel). When a worker's code checks refused the files,
+        ``problems`` holds its full list of findings."""
         if not self.held():
             return dict(ok=False, errors={"pool": "not held"})
         with self.lock:
@@ -1413,8 +1443,11 @@ class Pool:
             self.sleep(self.tick_s)
         errors = {w: a.get("error") for w, a in rs["acks"].items() if not a.get("ok")}
         errors.update({w: "no answer" for w in need - set(rs["acks"])})
+        # every problem a check found, in full (an error line is cut short); each names a file and a variable, never a value
+        problems = {w: list(a["problems"]) for w, a in rs["acks"].items() if not a.get("ok") and a.get("problems")}
         if errors or not self.held():
-            return dict(ok=False, errors=errors or {"pool": "the hold ended meanwhile"})
+            out = dict(ok=False, errors=errors or {"pool": "the hold ended meanwhile"})
+            return dict(out, problems=problems) if problems else out
         self._end_hold("resumed")
         self.log(f"hold lifted: resumed from {code_dir}")
         return dict(ok=True, errors={})

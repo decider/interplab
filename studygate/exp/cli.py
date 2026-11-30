@@ -320,13 +320,13 @@ def real_model_problem(spec, backend, allow=False, env=None):
 def cmd_run(a):
     if getattr(a, "no_board", False):      # this run ignores the shared GPU board
         os.environ["STUDYGATE_GPU_BOARD"] = "off"
-    if a.backend == "lambda" and not getattr(a, "experimental", False):     # first: before any ledger read or network call
-        print("refused: " + paid.REFUSAL)
+    if a.backend == "lambda" and paid.problem(getattr(a, "experimental", False)):  # first: before any ledger read or network call
+        print("refused: " + paid.problem(getattr(a, "experimental", False)))
         return 1
     paid_host = _paid_shared_host(a)       # a shared host that bills by the hour is a paid route on any --backend
     if paid_host and a.backend != "lambda":
-        if not getattr(a, "experimental", False):
-            print("refused: " + paid.REFUSAL)
+        if paid.problem(getattr(a, "experimental", False)):    # no flag, or a test run (STUDYGATE_TEST=1)
+            print("refused: " + paid.problem(getattr(a, "experimental", False)))
             return 1
         if not a.allow_launch:
             print("refused: a slot on a paid shared host needs --allow-launch (only the session holding the user's "
@@ -465,12 +465,24 @@ def cmd_watch(a):
 
 
 def cmd_analyze(a):
-    print(json.dumps(load_experiment(a.spec).do_analyze(), indent=1, default=str))
+    try:
+        res = load_experiment(a.spec).do_analyze()
+    except SpecError as e:
+        print("refused: no verdict was written")
+        _print_problems(e.problems)
+        return 1
+    print(json.dumps(res, indent=1, default=str))
     return 0
 
 
 def cmd_report(a):
-    print(load_experiment(a.spec).report())
+    try:
+        text = load_experiment(a.spec).report()
+    except SpecError as e:
+        print("refused: no report was written")
+        _print_problems(e.problems)
+        return 1
+    print(text)
     return 0
 
 

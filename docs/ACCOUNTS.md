@@ -13,7 +13,11 @@ The user's settings can also live in `settings.json` at the kit root (`max_gpu_i
 `lambda_ssh_key`). An environment variable of the same meaning wins over the file, and `STUDYGATE_SETTINGS` points at
 another file.
 Put the variables in a file named `.env` (copy [.env.example](../.env.example); `.gitignore` already lists `.env`) and
-load it into your shell before a paid step: `set -a; . ./.env; set +a`.
+load it into your shell before a paid step: `set -a; . ./.env; set +a`. If the optional launch gate is on
+([hooks/README.md](../hooks/README.md)), do that before you start the agent (or in your shell profile), not on the
+same line as the launch: the gate refuses a paid launch next to `. ./.env` or `source .venv/bin/activate`, since it
+cannot see what a sourced file sets. Call `.venv/bin/python` or `uv run` instead of activating, and write study paths
+out (in a `run` or `chain` command, a path with `$HOME` or another variable in it is refused).
 
 **Three safety rules for all keys**
 

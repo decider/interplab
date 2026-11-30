@@ -72,9 +72,14 @@ Notes on the environment:
   the commands below run from the repository root.
 - `STUDYGATE_TEST=1` means "tiny model, mock API replies, emulated hosts". Keep it set for every free command. Without it,
   `--backend local` is refused unless you pass `--real-model`, which downloads the study's real model to this machine.
+  Unset it for a paid run: every paid route refuses a test run.
 - `python -m studygate.doctor` prints what is set up and what is missing (names only, never values).
   `--fetch-tiny` downloads the tiny test model once (a few MB, no account). The smoke test runs offline, so fetch it
   first.
+- If you turn on the optional launch gate ([hooks/README.md](hooks/README.md)), a paid launch must not share a line with
+  `. .venv/bin/activate` or `set -a; . ./.env`: the gate refuses it, since it cannot see what a sourced file sets.
+  Activate and export keys in your shell before you start the agent, or call `.venv/bin/python` or `uv run` directly.
+  Write study paths out: in a `run` or `chain` command, a path with `$HOME` or another variable in it is refused.
 
 The doctor ends with a list like this (trimmed):
 
@@ -325,8 +330,9 @@ use it with `--backend local` or `pool-local`, and put paid work in a study that
 The optional launch gate narrows gaps 2 and 6. It is a hook that your agent's own tool runs before a shell
 command. It blocks a command that would rent a GPU when the ledger does not cover it, when the command passes
 `--no-ledger` or points the ledger somewhere else, or when it uses a lower-level launcher. It is opt-in; see
-[hooks/README.md](hooks/README.md). It reads the text of a command, so a launch started from inside a script is not
-seen. It does not know whether you approved, and an agent that edits its own hook settings gets around it.
+[hooks/README.md](hooks/README.md). It is a seatbelt against mistakes, not a wall against a script that sets out
+to get past it. It reads the text of a command, so a launch started from inside a script is not seen. It does not
+know whether you approved, and an agent that edits its own hook settings gets around it.
 
 **What to settle.** A study's own receipt (`studies/<id>/receipts/costs.jsonl`) holds its seconds on the GPU plus its API
 calls. On a shared or warm host, the machine's boot, idle waits and close are in the host's bill and in no study's

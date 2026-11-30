@@ -3,7 +3,11 @@
 A command that can rent a paid GPU (``--backend lambda``) refuses unless the user also passes ``--experimental``.
 The check runs first, before any ledger read or network call. ``add_flag`` adds the option to a parser;
 ``require`` raises the refusal; ``problem`` returns it as text (for callers that print and return 1).
+
+A test run (``STUDYGATE_TEST=1``) is refused on every paid route, flag or no flag: it would rent a GPU to run the
+tiny test model, which costs money and gives no result.
 """
+import os
 
 FLAG = "--experimental"
 
@@ -17,13 +21,22 @@ def add_flag(parser):
                              "read docs/LIMITS.md first")
 
 
+TEST_REFUSAL = ("STUDYGATE_TEST=1 is set, so a paid GPU would only run the tiny test model: it would cost money and give no "
+                "result. Test for free with --backend local or pool-local, or unset STUDYGATE_TEST for a real run")
+
+
+def test_problem():
+    """The refusal text under ``STUDYGATE_TEST=1`` (``studygate.common.design.is_test``), else None."""
+    return TEST_REFUSAL if os.environ.get("STUDYGATE_TEST") == "1" else None
+
+
 def problem(experimental):
-    """The refusal text when ``experimental`` is not set, else None."""
-    return None if experimental else REFUSAL
+    """The refusal text for a paid route: a test run (``test_problem``), or ``experimental`` not set. None when it may go on."""
+    return test_problem() or (None if experimental else REFUSAL)
 
 
 def require(experimental):
-    """Raise ``SystemExit`` with the refusal unless ``experimental`` is true."""
+    """Raise ``SystemExit`` with the refusal unless ``experimental`` is true and this is not a test run."""
     msg = problem(experimental)
     if msg:
         raise SystemExit("refused: " + msg)

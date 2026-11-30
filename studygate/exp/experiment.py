@@ -790,7 +790,10 @@ class Experiment:
         return out
 
     def lock(self, amend=None):
-        """Write lock.json the first time; record a deadline extension or a user amendment after that."""
+        """Write lock.json the first time; record a deadline extension or a user amendment after that. Every call (each
+        ``run``) also stores ``run_code_hash``: the hash of the study code (``study.py`` and its op files) this run uses,
+        so ``report`` can say later when the code that scored the data is not the code that ran. ``smoke`` never locks,
+        so a new smoke does not move it."""
         lock = self.record.lock()
         now = _now()
         if not lock:
@@ -808,6 +811,7 @@ class Experiment:
                 raise SpecError([p for p in self.problems("run") if p.rule == "locked_unchanged"])
             lock.update(locked_hash=locked_hash(self.spec), locked_doc=locked_doc(self.spec),
                         spec_hash=spec_hash(self.spec))
+        lock.update(run_code_hash=self.code_hash(), run_code_at=now)
         self.record.write_lock(lock)
         return lock
 
@@ -895,22 +899,81 @@ class Experiment:
                 reason = e.get("reason")
         return reason
 
+    def analysis_problems(self):
+        """Why ``analyze`` and ``report`` may not score this study yet. The verdict uses today's spec (its bar and
+        primary measure), so it must be the plan that was locked: a spec edited after data exists, with no amendment in
+        ``lock.json``, would give a verdict that no reader can tell was changed. A study with data but no lock cannot be
+        checked at all. A fresh study with no data and no lock is fine (nothing was locked yet)."""
+        lock = self.record.lock()
+        spec = os.path.relpath(self.record.path("study.json"))
+        if not lock:
+            have = self.earlier_data()
+            if not have:
+                return []
+            return [R.Problem("lock_missing", "this study holds data (" + ", ".join(have) + ") but lock.json is "
+                              "missing, so the plan it ran under cannot be checked and no verdict is given. Restore "
+                              f"lock.json from git (git checkout -- {os.path.relpath(self.record.path('lock.json'))})",
+                              "a verdict scored against a plan that may have changed after data existed")]
+        if lock.get("locked_hash") == locked_hash(self.spec):
+            return []
+        return [R.Problem("locked_unchanged", f"a locked field of {spec} (question, primary measure, bar, stop rule, "
+                          "caps, arms, seeds, generation caps) differs from lock.json, so the verdict would use a plan "
+                          "that was changed after it was locked, with no amendment on record. Either restore study.json "
+                          f"(git checkout -- {spec}), or record the change in the user's own words: python -m "
+                          f"studygate.exp run {spec} --amend \"<the user's words>\" (same backend as before; it sends "
+                          "only units that have no result yet), then analyze again",
+                          "changing the bar or primary measure after seeing data")]
+
     def do_analyze(self):
-        """The confirmatory analysis: the study's ``analyze`` over the loader, plus the bar on the primary measure."""
+        """The confirmatory analysis: the study's ``analyze`` over the loader, plus the bar on the primary measure.
+        Refuses (``SpecError``) when the spec no longer matches ``lock.json`` (``analysis_problems``)."""
+        bad = self.analysis_problems()
+        if bad:
+            raise SpecError(bad)
         data = self.data()
         res = dict(self.analyze(data))
         prim = self.spec.primary[0].name if self.spec.primary else None
         value = (res.get("measures") or {}).get(prim)
         met = bar_met(self.spec.bar, value if isinstance(value, (int, float)) else None)
         modes = self.stored_modes()
+        ran, source = self.ran_code_hash()
         res.update(label="confirmatory", study=self.spec.id, spec_hash=spec_hash(self.spec), at=_now(),
+                   code_hash=self.code_hash(), run_code_hash=ran, run_code_source=source,
                    run_mode=modes["store"] or modes["lock"],
                    primary=dict(name=prim, value=value), bar=dict(rule=getattr(self.spec.bar, "rule", None),
                                                                  threshold=getattr(self.spec.bar, "threshold", None),
                                                                  met=met),
                    cancelled=self._last_cancel())
+        warning = self.code_change_text(res)
+        if warning:
+            res["warning"] = warning
+            self.log("warning: " + warning)
         self.record.write_analysis(res)
         return res
+
+    def ran_code_hash(self):
+        """(hash, file) of the study code the last run used: ``run_code_hash`` in lock.json, written by every ``run``.
+        A lock written before that field existed falls back to the smoke receipt's ``code_hash`` (the code that run
+        checked; a new smoke moves it). (None, None) when neither has one."""
+        ran = (self.record.lock() or {}).get("run_code_hash")
+        if ran:
+            return ran, "lock.json"
+        ran = (self.record.smoke_receipt() or {}).get("code_hash")
+        return (ran, "smoke_receipt.json") if ran else (None, None)
+
+    @staticmethod
+    def code_change_text(a):
+        """A warning when the study code that scored ``a`` (an analysis.json document) is not the code that ran.
+        The lock covers the spec only: ``analyze`` in study.py can change after data exists and change the verdict.
+        This is not a refusal; it puts the change in front of the reader. "The code that ran" is ``run_code_hash`` in
+        lock.json, which every run writes (``ran_code_hash``)."""
+        now, ran = a.get("code_hash"), a.get("run_code_hash")
+        if not now or not ran or now == ran:
+            return ""
+        where = a.get("run_code_source") or "smoke_receipt.json"
+        return (f"the analysis code changed since the run. The study code that scored these numbers (study.py and its "
+                f"op files, hash {now[:12]}) is not the code that ran (hash {ran[:12]} in {where}). A change "
+                "to analyze() can change the verdict: read the change (git diff, git log -p) before you trust it")
 
     def amendment_lines(self):
         """The top of the report: every change to the locked plan after data existed, in the user's words, so a
@@ -933,11 +996,20 @@ class Experiment:
     def report(self):
         """RESULTS.md skeleton: "Short answer" first, then setup, results, what it means, limits. Numbers come from
         results/analysis.json; prose is left for the author."""
-        a = self.record.analysis() or self.do_analyze()
+        bad = self.analysis_problems()     # a stored analysis.json is checked too: the spec may have changed since
+        if bad:
+            raise SpecError(bad)
+        a = self.record.analysis()
+        ran, _ = self.ran_code_hash()
+        if (not a or a.get("spec_hash") != spec_hash(self.spec) or a.get("code_hash") != self.code_hash()
+                or a.get("run_code_hash") != ran):
+            a = self.do_analyze()        # scored under another spec, other study code or another smoke: score again
         s = self.spec
         p = a["primary"]
         verdict = {True: "met", False: "not met", None: "not decided by rule"}[a["bar"]["met"]]
-        lines = [f"# {s.id}: results", ""] + self.amendment_lines() + ["## Short answer", "",
+        warning = self.code_change_text(a)
+        warn = [f"**Warning: {warning}.**", ""] if warning else []
+        lines = [f"# {s.id}: results", ""] + warn + self.amendment_lines() + ["## Short answer", "",
                  f"The primary measure {p['name']} is {_fmt(p['value'])}; the bar ({_bar_text(s.bar)}) is {verdict}."]
         if a.get("run_mode") == "test":
             lines += ["", "**This is a test run** (STUDYGATE_TEST=1: the tiny test model and mock API replies). The numbers "

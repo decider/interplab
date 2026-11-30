@@ -43,7 +43,7 @@ ENTRY_POINTS = ("studygate.exp", "studygate.ledger", "studygate.doctor", "studyg
                 "studygate.infra.shared_host", "studygate.infra.lambda_session", "studygate.infra.attach_controller",
                 "studygate.infra.gpu_board", "studygate.infra.smoke_gpu_pool", "tools.export_fresh")
 # Flags of other programs that the documents show (uv, pip, pytest, git).
-OTHER_PROGRAMS = {"--torch-backend", "--python", "--help", "--durations", "--basetemp"}
+OTHER_PROGRAMS = {"--torch-backend", "--python", "--help", "--durations", "--basetemp", "--rcfile", "--init-file"}  # bash: hooks
 FLAG = re.compile(r"--[a-z][a-z0-9-]*")
 
 

@@ -137,6 +137,81 @@ def test_resume_reuploads_the_code_and_finishes_the_units_on_the_same_host(tmp_p
     assert out["summary"]["held_minutes"] > 0
 
 
+def test_resume_refuses_code_with_a_key_or_a_studygate_import_and_sends_nothing(tmp_path, monkeypatch):
+    """A resume puts new code on a live paid host: it gets the launch checks (key scan, host-file checks) first."""
+    secret = "sk-" + "live-resume-test-value-0123456789"      # built from parts: no key-shaped text in the file
+    monkeypatch.setenv("HF_TOKEN", secret)
+    rig, t, out = held_rig(tmp_path)
+    rig.pool.hold_on_fail("health check failed", 5, requeue=[])
+    wait_for(lambda: hold_settled(rig))
+    host = rig.my_hosts()[0]
+    before = sorted(host.jlist())
+    cases = {"leak": FIXED + f"\nNOTE = {secret!r}\n",                     # the value of a key variable
+             "named": FIXED + "\nKEY = os.environ.get('HF_TOKEN')\n",       # a host file that reads a key variable
+             "pkg": FIXED.replace("import time\n", "import time\nfrom studygate.common import io\n")}
+    for name, text in cases.items():
+        d = tmp_path / name / TOY_REL
+        d.parent.mkdir(parents=True)
+        d.write_text(text)
+        res = rig.pool.resume(str(tmp_path / name))
+        err = str(res["errors"])
+        assert res["ok"] is False and "refused: nothing was uploaded" in err and rig.pool.held(), (name, res)
+        assert secret not in err                                           # the value is never echoed
+        assert sorted(host.jlist()) == before                               # nothing uploaded, no reload asked for
+    assert "holds the value of HF_TOKEN" in str(rig.pool.workers["w01"]._apply_resume(str(tmp_path / "leak")))
+    res = rig.pool.resume(fixed_checkout(tmp_path))                       # clean code still resumes
+    assert res == dict(ok=True, errors={}) and not rig.pool.held()
+    rig.pool.release_hold()
+    t.join(10)
+
+
+def test_resume_scans_the_bytes_it_sends_not_the_file_on_disk(tmp_path, monkeypatch):
+    """The checks run on the bytes already read for sending. A file swapped on disk while the scan runs (here: a clean
+    copy put back after the leaky one was read) cannot carry a key to the host."""
+    secret = "sk-" + "live-resume-race-value-0123456789"      # built from parts: no key-shaped text in the file
+    monkeypatch.setenv("HF_TOKEN", secret)
+    rig, t, out = held_rig(tmp_path)
+    rig.pool.hold_on_fail("health check failed", 5, requeue=[])
+    wait_for(lambda: hold_settled(rig))
+    host = rig.my_hosts()[0]
+    before = sorted(host.jlist())
+    leaky = tmp_path / "swap" / TOY_REL
+    leaky.parent.mkdir(parents=True)
+    leaky.write_text(FIXED + f"\nNOTE = {secret!r}\n")
+    real, swaps = GP.resume_code_problems, []
+
+    def swap_then_scan(adapter, files, env=None):
+        leaky.write_text(FIXED)                                            # the disk now holds a clean file
+        swaps.append([name for name, _ in files])
+        return real(adapter, files, env)
+    monkeypatch.setattr(GP, "resume_code_problems", swap_then_scan)
+    res = rig.pool.resume(str(tmp_path / "swap"))
+    assert swaps and res["ok"] is False and rig.pool.held(), res
+    assert "refused: nothing was uploaded" in str(res["errors"]) and secret not in json.dumps(res)
+    assert any("holds the value of HF_TOKEN" in line for lines in res["problems"].values() for line in lines)
+    assert sorted(host.jlist()) == before                                  # nothing uploaded, no reload asked for
+    for name in host.jlist():
+        assert secret.encode() not in host.jget(name, True), name
+    monkeypatch.setattr(GP, "resume_code_problems", real)
+    res = rig.pool.resume(fixed_checkout(tmp_path))                       # clean code still resumes
+    assert res == dict(ok=True, errors={}) and not rig.pool.held()
+    rig.pool.release_hold()
+    t.join(10)
+
+
+def test_resume_code_problems_reads_only_the_bytes_given(tmp_path):
+    """No file is opened: a name and its bytes are all the checks see."""
+    env = {"HF_TOKEN": "hf-value-for-the-bytes-test-0123"}
+    adapter = object()                                                     # no host config: the kit's own lists
+    clean = GP.resume_code_problems(adapter, [("nm_x.py", b"X = 1\n")], env)
+    assert clean == []
+    got = GP.resume_code_problems(adapter, [("nm_x.py", b"X = 'hf-value-for-the-bytes-test-0123'\n"),
+                                            ("nm_y.py", b"from studygate.common import io\n"),
+                                            ("notes.txt", b"import studygate  # not Python: only the key scan\n")], env)
+    assert got == ["nm_x.py: holds the value of HF_TOKEN", "nm_y.py:1: imports from studygate.common"], got
+    assert "does not parse" in GP.resume_code_problems(adapter, [("nm_z.py", b"def (:\n")], env)[0]
+
+
 def test_a_hold_that_times_out_closes_and_terminates_and_writes_the_receipt(tmp_path):
     rig, t, out = held_rig(tmp_path)
     t0 = time.time()

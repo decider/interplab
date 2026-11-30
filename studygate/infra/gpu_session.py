@@ -52,10 +52,17 @@ def host_file_problems(path, key_vars):
         except ImportError:
             from studygate.host import nm_hooks   # on the sandbox they are in the package
     """
+    with open(path, "rb") as f:
+        return host_source_problems(os.path.basename(path), f.read(), key_vars)
+
+
+def host_source_problems(name, source, key_vars):
+    """``host_file_problems`` for source text (str or bytes) already in memory, under the file name ``name``. A caller
+    that sends bytes checks exactly those bytes, not the file on disk, which could change in between."""
     try:
-        tree = ast.parse(open(path).read(), filename=path)
-    except SyntaxError as e:
-        return [f"{os.path.basename(path)}: does not parse ({e})"]
+        tree = ast.parse(source, filename=name)
+    except (SyntaxError, ValueError) as e:
+        return [f"{name}: does not parse ({e})"]
     out = []
     keys = set(key_vars)
     fallback = _import_fallbacks(tree)
@@ -64,13 +71,13 @@ def host_file_problems(path, key_vars):
         return id(node) in fallback and (module == "studygate.host" or module.startswith("studygate.host."))
     for node in ast.walk(tree):
         if isinstance(node, ast.Import):
-            out += [f"{os.path.basename(path)}:{node.lineno}: imports {a.name}" for a in node.names
+            out += [f"{name}:{node.lineno}: imports {a.name}" for a in node.names
                     if a.name.split(".")[0] == "studygate" and not allowed(node, a.name)]
         elif isinstance(node, ast.ImportFrom) and node.level == 0 and (node.module or "").split(".")[0] == "studygate":
             if not allowed(node, node.module):
-                out.append(f"{os.path.basename(path)}:{node.lineno}: imports from {node.module}")
+                out.append(f"{name}:{node.lineno}: imports from {node.module}")
         elif isinstance(node, ast.Constant) and isinstance(node.value, str) and node.value in keys:
-            out.append(f"{os.path.basename(path)}:{node.lineno}: names key variable {node.value}")
+            out.append(f"{name}:{node.lineno}: names key variable {node.value}")
     return out
 
 
@@ -128,6 +135,15 @@ def file_key_problems(path, patterns, key_vars, env=None, chunk=1 << 20, overlap
             found += [f"{name}: holds the value of {v}" for v, val in values if val in data]
             tail = data[-keep:]
     return sorted(set(found), key=found.index)
+
+
+def bytes_key_problems(name, data, patterns, key_vars, env=None):
+    """The same check for bytes already in memory, such as a file read once to be sent: the bytes checked are the bytes
+    sent, so a file swapped on disk between the read and the check cannot carry a key past it."""
+    env = os.environ if env is None else env
+    found = [f"{name}: matches key pattern {p}" for p in patterns if re.search(p.encode(), data)]
+    return found + [f"{name}: holds the value of {k}" for k, v in sorted(secret_vars(key_vars, env).items())
+                    if v.encode() in data]
 
 
 def launch_key_problems(job, commands, uploads, env=None):
