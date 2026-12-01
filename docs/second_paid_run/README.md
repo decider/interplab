@@ -163,7 +163,7 @@ The free checks around the run found more than the run did. A clean install with
 set failed two of the kit's own tests; a second read of the documents against the code found 60 sentences to
 correct; several holes around the money checks were closed; and timing the tutorial afterwards showed that a second
 `smoke` ran nothing (fixed, see above). The README's
-["What a paid run costs"](../../README.md#what-a-paid-run-costs-and-how-it-is-bounded) section is the result.
+["What a paid run costs"](../COSTS.md) section is the result.
 
 ## What the two runs did not test
 

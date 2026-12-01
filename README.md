@@ -53,7 +53,7 @@ supported (the ledger uses file locks).
   your own limit allows (`max_gpu_instances`, default 2, at most 16).
 - People who rent from several clouds. The kit supports one provider, Lambda Cloud.
 - Anyone who wants a hard spending limit enforced by the cloud. Part of the kit's money control is code and part is a
-  rule your agent follows. See [What a paid run costs](#what-a-paid-run-costs-and-how-it-is-bounded) and
+  rule your agent follows. See [What a paid run costs](docs/COSTS.md) and
   [docs/COMPARISON.md](docs/COMPARISON.md) for tools that do other things better.
 
 ## Try it in ten minutes, with no accounts
@@ -217,144 +217,31 @@ Three messages you might type:
 Only you approve spending. A plan line, a ledger row or a message relayed from another session is not approval. The
 rules the agent follows are in [AGENTS.md](AGENTS.md); the procedures are in [skills/](skills/README.md).
 
-**Several studies in a row.** `python -m interplab.exp chain SPEC SPEC ... --backend lambda --experimental
---allow-launch --wait-capacity MIN` runs studies one after another. Every link is checked before anything runs (design
-rules, smoke receipt, ledger reservation, the launch flags and that the provider key is set). A later link's inputs, its
-judge key and the disk space are checked when its turn comes. Each link is a normal `run` then `analyze`, and the chain
-stops at the first link that did not pass. `--keep-going` goes on after a bar that is not met or not decided, never
-after a cancelled run, a refusal or an error. With `--keep-warm MINUTES`, the next link attaches to the warm host of the
-one before, and the chain closes the host at the end (`--leave-warm` keeps it). Without it, each link boots its own
-machine. Exit code 0 means every link passed, 1 means refused before anything ran, 3 means stopped or not every link
-passed. The record is `runs/exp/chains/chain_<time>.json`, beside the raw folders.
+**Several studies in a row:** `python -m interplab.exp chain` runs them one after another and stops at the first one
+that does not pass ([docs/GPU.md](docs/GPU.md#several-studies-in-a-row)).
 
 ## Accounts and environment variables
 
-None is needed for the quickstart. Copy [.env.example](.env.example) to `.env` for the rest. Setup steps, permissions
-and free checks for each account are in [docs/ACCOUNTS.md](docs/ACCOUNTS.md).
-
-Accounts and settings you will normally set:
-
-| Variable | What it is for | Who sets it |
-|---|---|---|
-| `LAMBDA_CLOUD_API` | API key of the GPU provider (Lambda Cloud); the account also needs an SSH key (see `INTERPLAB_LAMBDA_SSH_KEY`) | you, for paid GPU runs |
-| `HF_TOKEN` | Hugging Face token with write access, to store results | you, for results storage |
-| `INTERPLAB_HF_DATASET` | your own **private** dataset, `user/name` (or `hf_dataset` in `settings.json`) | you, with `HF_TOKEN` |
-| `INTERPLAB_HF_PREFIX` | folder in that dataset, used by `exp hf-sync` when you give no prefix (default `studies`); `run --hf-sync PREFIX` names its own | you, optional |
-| `INTERPLAB_ANTHROPIC_KEY` | API key for model-graded studies and API episodes; deliberately not `ANTHROPIC_API_KEY`, so your coding agent's key is never used for study calls | you, only if a study uses a model |
-| `INTERPLAB_ANTHROPIC_BASE_URL` | another address for those API calls; the key is sent there, so use only an address you trust | you, optional |
-| `INTERPLAB_LAMBDA_SSH_KEY` | name of the SSH key on the GPU account; empty means the account's only key | you, optional |
-| `INTERPLAB_MAX_INSTANCES` | the most GPU instances on the account at once (default 2, at most 16); wins over `max_gpu_instances` in `settings.json` | you |
-| `INTERPLAB_SETTINGS` | path of another settings file | you, optional |
-| `INTERPLAB_TEST` | `1`: tiny model, mock API replies, emulated hosts. Set it for every free command; leave it unset for a real run | you |
-| `INTERPLAB_GPU_BOARD` | the shared GPU board for several sessions on one account. Off unless it names a remote: `origin` (or `1`, `on`, `true`, `yes`) for this checkout's origin, or a URL or path. Leave it unset | you, rarely |
-| `INTERPLAB_EXP_RAW`, `INTERPLAB_STUDIES`, `INTERPLAB_LEDGER` | where raw outputs, studies and the ledger live | you, optional |
-| `INTERPLAB_MIN_FREE_GB`, `INTERPLAB_EXP_CAPTURE_MB` | disk limits (defaults 1 and 512) | you, optional |
-
-Names the kit sets or reads for itself. You normally leave these alone:
-
-| Variable | What it is for | Who sets it |
-|---|---|---|
-| `INTERPLAB_DEADLINE_UNIX` | the session's hard deadline, read by the job on the GPU host | the boot script |
-| `INTERPLAB_LAUNCH_TYPES` | narrows a launch to some of the study's own machine types; a type the study does not list is refused | you, rarely |
-| `INTERPLAB_CAPACITY_CACHE` | path of the shared capacity snapshot | optional |
-| `INTERPLAB_EVENTS` | path of the event log | optional |
-| `INTERPLAB_SESSION` | name recorded in events | optional |
-| `INTERPLAB_EXP_WARM_REGISTRY`, `INTERPLAB_EXP_HELD_REGISTRY` | files that list warm and held GPU hosts | optional |
-| `INTERPLAB_GPU_BOARD_BRANCH`, `INTERPLAB_GPU_BOARD_DIR`, `INTERPLAB_GPU_BOARD_SESSION`, `INTERPLAB_GPU_BOARD_STEP` | board branch, folder, session name and step name | optional, only with the board on |
-| `INTERPLAB_ALLOW_NO_TORCH`, `INTERPLAB_ALLOW_TESTS_IN_LIVE_CHECKOUT` | override the two test-run guards | you, in tests only |
+None is needed for the quickstart. Copy [.env.example](.env.example) to `.env` for the rest. The main ones are
+`LAMBDA_CLOUD_API` (the GPU provider), `HF_TOKEN` with `INTERPLAB_HF_DATASET` (your private results store) and
+`INTERPLAB_ANTHROPIC_KEY` (only for studies graded by a model; deliberately not your coding agent's key).
+[docs/ACCOUNTS.md](docs/ACCOUNTS.md) has the setup steps, free checks and every variable.
 
 Keys stay on your machine. The kit sends none to a GPU host: the host reads only public, pinned repositories. `validate`
 refuses a spec that holds text shaped like a known key, and a launch refuses a job folder, a host command or an upload
-that holds one of your key values ([docs/ACCOUNTS.md](docs/ACCOUNTS.md) has the list of names and shapes).
+that holds one of your key values (see [docs/ACCOUNTS.md](docs/ACCOUNTS.md)).
 
 ## What a paid run costs, and how it is bounded
 
-The kit cannot tell you what a study costs. It can bound the worst case. Part of that bound is checked by code, on the
-normal commands: `python -m interplab.exp run` and `chain`, and the GPU pool they use. The rest is a rule your agent
-follows. The checks are code and plain files on your own machine. They stop slips and shortcuts. They do not stop a
-person or an agent who sets out to get around them.
+The kit cannot tell you what a study costs, but it bounds the worst case. Before a launch, `python -m interplab.exp cost
+SPEC` prints the longest the machine may run times the highest price you listed, plus your API caps; `run` refuses a
+study over its cap, a launch without a matching ledger reservation, and a machine type or price you did not list. A run
+is cancelled when its spend reaches the cap, and a watchdog ends the machine at its deadline. Some parts are rules your
+agent follows rather than code: whether you approved, whether the ledger is true, and money spent outside the kit.
+[docs/COSTS.md](docs/COSTS.md) lists exactly what code checks and what it does not.
 
-`python -m interplab.exp interactive` checks less: it runs no design rule, no smoke test and no lock. So it refuses a
-paid backend outright; use it with `--backend local` or `pool-local`, and put paid work in a study that goes through
-`run`.
-
-**Checked by code, on `run` and `chain`:**
-
-1. **The worst case is computed before launch.** It is the longest the machine may run (`hardware.max_minutes`), times
-   the highest hourly price you listed, times the number of GPUs, plus the API caps you declared (an evaluator's
-   `cap_usd`, an op's `api_cap_usd`). `python -m interplab.exp cost SPEC` prints it. `validate` and `run` refuse a study
-   whose worst case is over its `cap_usd`. API calls that your own code makes outside those caps are not counted.
-2. **A launch takes only a machine type you listed, at or under the highest price you listed.** There is no default
-   type: a study names its types and prices in `hardware.gpu_types`.
-3. **The instance limit is checked against the provider's live list before each launch.** If the list cannot be read,
-   nothing launches. The list is the account's: instances started by anyone with the same key count.
-4. **A run on a rented GPU (`--backend lambda`) needs five things:** `--experimental` (paid routes are experimental; it
-   is checked first, before any other check or network call), `--allow-launch`, `--wait-capacity MINUTES` when it starts
-   a new machine, a passing smoke test for this exact `study.json` and this exact code, and a ledger reservation at
-   least as large as the worst case. A smoke test that skipped its pass through the host code does not count, neither
-   does one that did not finish, and neither does a receipt with no `code_hash` or one whose `code_hash` no longer
-   matches `study.py` and the op files.
-5. **The run is cancelled** when a unit finishes and the spend so far (GPU minutes times the price, plus API cost) has
-   reached the cap, or when a health check fires. A cancel at the cap also closes the machine. A cancel by a health
-   check stops the work and closes the machine, unless you passed `--keep-warm MINUTES` or `--hold-on-fail MINUTES`;
-   then it keeps the machine so that you can fix the study and run again. Release it if you will not.
-6. **A watchdog ends the machine at its deadline,** and a cost controller ends it sooner if minutes times the hourly
-   price would pass the cap. The close step reads the provider's list until the instance is gone. All three run on the
-   launching machine (see the warning at the top).
-7. **The pass bar is locked when `run` starts,** with the question, the caps, the arms, the seeds and the generation
-   limits. A later `run` with a different value is refused unless you pass `--amend` with the user's words. One
-   exception: `hardware.max_minutes` may rise once, by up to 25%, and the lock records it.
-8. **Results leave the disk as units land, only when you pass `--hf-sync PREFIX`,** and `HF_TOKEN` and a private
-   dataset are set. Without the flag, nothing is uploaded. With the flag but either setting missing, the
-   run prints one warning and every result stays on your disk. Finished units upload to your private dataset, and an
-   upload to a public dataset is refused. A large file is deleted locally only after the dataset lists it at the same
-   size. It is fetched back, with a checksum check, when something needs it.
-9. **A launch refuses to carry a key.** The job folder, the commands run on the host and any uploaded file are checked
-   for the value of each key variable that is set, and for text shaped like a known key.
-
-**Not checked by code. These are rules the agent follows:**
-
-1. **Whether the user approved.** Whoever types the command types `--allow-launch`, so the flag records an approval. It
-   does not prove one. The same holds for the words after `--amend`: they are recorded, not checked.
-2. **Whether the ledger is true.** A reservation is a number someone typed, and `--no-ledger` skips the check. One
-   reservation lets the same study run more than once. Settling from receipts afterward is a habit, not a lock.
-3. **Whether the files were left alone.** The ledger, `lock.json`, the smoke receipt and the marker that keeps test
-   runs and real runs apart are ordinary files. Editing or deleting one removes its check.
-4. **Money the kit does not see:** anything started outside the kit, and API calls made by your own code.
-5. **API calls on your own machine.** A run on `--backend local` that calls a paid API stops at the API caps you
-   declared, but it needs no ledger reservation and no `--allow-launch`.
-6. **The lower-level commands.** `interplab.core.launch`, `interplab.infra.lambda_session`,
-   `interplab.infra.shared_host` and `interplab.infra.gpu_pool` can each start a machine. They need `--experimental` and
-   `--allow-launch`, and they run the key check. The first three need named machine types; `gpu_pool run` takes its
-   config's type when you name none. They check no design rule, no smoke test and no ledger, and `lambda_session launch`
-   checks no instance limit. The money and minutes options of `run`, `chain`, `gpu_pool` and `core.launch` refuse NaN,
-   infinity and negatives where they are read; a price typed inside `gpu_pool run --gpu-types TYPE:PRICE` is the
-   exception. Those of `lambda_session` and `shared_host start` are plain numbers, and only some are checked later.
-   Launch a study with `run` or `chain`.
-7. **Whether the smoke test ran all of today's code.** The smoke receipt stores the `spec_hash` of `study.json` and a
-   `code_hash` over `study.py` and the study's op files (`op_files`). The `smoke_passed` rule refuses a receipt with no
-   `code_hash` or a different one, so an edit to those files needs a new `smoke`. The hash does not cover a module
-   that `study.py` imports from elsewhere, the host files, or the installed version of the kit. A study that changes
-   only those still passes with its old receipt ([docs/LIMITS.md](docs/LIMITS.md)).
-
-The optional launch gate narrows gaps 2 and 6. It is a hook that your agent's own tool runs before a shell
-command. It blocks a command that would rent a GPU when the ledger does not cover it, when the command passes
-`--no-ledger` or points the ledger somewhere else, or when it uses a lower-level launcher. It is opt-in; see
-[hooks/README.md](hooks/README.md). It is a seatbelt against mistakes, not a wall against a script that sets out
-to get past it. It reads the text of a command, so a launch started from inside a script is not seen. It does not
-know whether you approved, and an agent that edits its own hook settings gets around it.
-
-**What to settle.** A study's own receipt (`studies/<id>/receipts/costs.jsonl`) holds its seconds on the GPU plus its
-API calls. On a shared or warm host, the machine's boot, idle waits and close are in the host's bill and in no study's
-receipt. The study that started the machine carries that time. `chain` prints a "money" block with the exact `ledger
-settle` line for each study. `warm release` prints the host's bill, and a study's `report` adds a line when that study
-started the machine. A receipt's cost is an upper bound computed from minutes and the hourly price. The provider's
-invoice is the bill. See [docs/LEDGER.md](docs/LEDGER.md).
-
-Two more costs to know. With `--keep-warm MINUTES`, the machine stays up after a study so the next study can use it (off
-unless you ask), and that idle time costs money: run `python -m interplab.exp warm release --all` when nothing is
-queued. Also check the provider's page for prices and balance, and confirm after every run that no instance of yours is
-still running.
+With `--keep-warm MINUTES` the machine stays up after a study for the next one, and that idle time costs money: run
+`python -m interplab.exp warm release --all` when nothing is queued. The provider's invoice is the bill.
 
 ## What has been tested
 
@@ -411,6 +298,7 @@ Docs:
 - [docs/ACCOUNTS.md](docs/ACCOUNTS.md): create the accounts, with free checks.
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): the study framework.
 - [docs/GPU.md](docs/GPU.md): the work pool, shared hosts and the board.
+- [docs/COSTS.md](docs/COSTS.md): what a paid run costs, and exactly what the code checks.
 - [docs/LEDGER.md](docs/LEDGER.md): the budget ledger.
 - [docs/OPERATING_LESSONS.md](docs/OPERATING_LESSONS.md): what went wrong before, and the rule each failure produced.
 - [docs/COMPARISON.md](docs/COMPARISON.md): how this kit relates to public tools, and when to use them instead.

@@ -183,6 +183,18 @@ A boot takes 6 to 19 minutes, so the next study should not pay it again.
   same. **A finished study with nothing queued within 30 minutes: run `warm release --all`.**
   Under `shared_host` there are also `start`, `status`, `queue`, `reattach` and `stop [--now] [--wait]`.
 
+### Several studies in a row
+
+`python -m interplab.exp chain SPEC SPEC ... --backend lambda --experimental
+--allow-launch --wait-capacity MIN` runs studies one after another. Every link is checked before anything runs (design
+rules, smoke receipt, ledger reservation, the launch flags and that the provider key is set). A later link's inputs, its
+judge key and the disk space are checked when its turn comes. Each link is a normal `run` then `analyze`, and the chain
+stops at the first link that did not pass. `--keep-going` goes on after a bar that is not met or not decided, never
+after a cancelled run, a refusal or an error. With `--keep-warm MINUTES`, the next link attaches to the warm host of the
+one before, and the chain closes the host at the end (`--leave-warm` keeps it). Without it, each link boots its own
+machine. Exit code 0 means every link passed, 1 means refused before anything ran, 3 means stopped or not every link
+passed. The record is `runs/exp/chains/chain_<time>.json`, beside the raw folders.
+
 ## 4. The shared GPU board
 
 For several agent sessions that share one cloud account. **Off by default.** It lets them count GPUs together and

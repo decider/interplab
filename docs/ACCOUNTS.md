@@ -227,6 +227,39 @@ chat with your agent; set it in your shell.
 The kit sets a few more names itself (`INTERPLAB_DEADLINE_UNIX`, the registry, event and board details) or reads them
 only in tests. `INTERPLAB_LAUNCH_TYPES` narrows one launch to some of the study's own machine types and can never add one. The README's table lists each with who sets it; you do not need to set them.
 
+## Every environment variable
+
+Accounts and settings you will normally set:
+
+| Variable | What it is for | Who sets it |
+|---|---|---|
+| `LAMBDA_CLOUD_API` | API key of the GPU provider (Lambda Cloud); the account also needs an SSH key (see `INTERPLAB_LAMBDA_SSH_KEY`) | you, for paid GPU runs |
+| `HF_TOKEN` | Hugging Face token with write access, to store results | you, for results storage |
+| `INTERPLAB_HF_DATASET` | your own **private** dataset, `user/name` (or `hf_dataset` in `settings.json`) | you, with `HF_TOKEN` |
+| `INTERPLAB_HF_PREFIX` | folder in that dataset, used by `exp hf-sync` when you give no prefix (default `studies`); `run --hf-sync PREFIX` names its own | you, optional |
+| `INTERPLAB_ANTHROPIC_KEY` | API key for model-graded studies and API episodes; deliberately not `ANTHROPIC_API_KEY`, so your coding agent's key is never used for study calls | you, only if a study uses a model |
+| `INTERPLAB_ANTHROPIC_BASE_URL` | another address for those API calls; the key is sent there, so use only an address you trust | you, optional |
+| `INTERPLAB_LAMBDA_SSH_KEY` | name of the SSH key on the GPU account; empty means the account's only key | you, optional |
+| `INTERPLAB_MAX_INSTANCES` | the most GPU instances on the account at once (default 2, at most 16); wins over `max_gpu_instances` in `settings.json` | you |
+| `INTERPLAB_SETTINGS` | path of another settings file | you, optional |
+| `INTERPLAB_TEST` | `1`: tiny model, mock API replies, emulated hosts. Set it for every free command; leave it unset for a real run | you |
+| `INTERPLAB_GPU_BOARD` | the shared GPU board for several sessions on one account. Off unless it names a remote: `origin` (or `1`, `on`, `true`, `yes`) for this checkout's origin, or a URL or path. Leave it unset | you, rarely |
+| `INTERPLAB_EXP_RAW`, `INTERPLAB_STUDIES`, `INTERPLAB_LEDGER` | where raw outputs, studies and the ledger live | you, optional |
+| `INTERPLAB_MIN_FREE_GB`, `INTERPLAB_EXP_CAPTURE_MB` | disk limits (defaults 1 and 512) | you, optional |
+
+Names the kit sets or reads for itself. You normally leave these alone:
+
+| Variable | What it is for | Who sets it |
+|---|---|---|
+| `INTERPLAB_DEADLINE_UNIX` | the session's hard deadline, read by the job on the GPU host | the boot script |
+| `INTERPLAB_LAUNCH_TYPES` | narrows a launch to some of the study's own machine types; a type the study does not list is refused | you, rarely |
+| `INTERPLAB_CAPACITY_CACHE` | path of the shared capacity snapshot | optional |
+| `INTERPLAB_EVENTS` | path of the event log | optional |
+| `INTERPLAB_SESSION` | name recorded in events | optional |
+| `INTERPLAB_EXP_WARM_REGISTRY`, `INTERPLAB_EXP_HELD_REGISTRY` | files that list warm and held GPU hosts | optional |
+| `INTERPLAB_GPU_BOARD_BRANCH`, `INTERPLAB_GPU_BOARD_DIR`, `INTERPLAB_GPU_BOARD_SESSION`, `INTERPLAB_GPU_BOARD_STEP` | board branch, folder, session name and step name | optional, only with the board on |
+| `INTERPLAB_ALLOW_NO_TORCH`, `INTERPLAB_ALLOW_TESTS_IN_LIVE_CHECKOUT` | override the two test-run guards | you, in tests only |
+
 ## A short order of work
 
 1. Do the [quickstart](../README.md#try-it-in-ten-minutes-with-no-accounts) first. It needs no account.
