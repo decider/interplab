@@ -391,7 +391,8 @@ interplab/host/      the files that run on the GPU machine (names keep the old n
 interplab/ledger/    the budget ledger as code
 interplab/config/    the default host config
 interplab/smoke/, interplab/fixtures/   emulated hosts and toy handlers for tests
-studies/<id>/       one folder per study (examples: exp_demo, answer_demo, length_demo, surprisal_demo): study.json (the spec) and study.py (the class); the record lands beside them
+studies/<id>/       one folder per study: study.json (the spec) and study.py (the class); the record lands beside them
+                    (examples: exp_demo, answer_demo, length_demo, surprisal_demo)
 skills/             step-by-step procedures for the agent
 hooks/              the optional launch gate
 docs/               architecture, GPU guide, accounts, comparison, first study, operating lessons, the two paid tests
@@ -429,9 +430,9 @@ Skills for the agent: [design-card](skills/design-card/SKILL.md), [run-experimen
   with coding agents: roughly 85 logged pool runs on rented GPUs and 67 locked studies, mostly on one GPU type, with 38
   logged incidents, 12 of which became guards in code. The rules here come from those incidents. The kit itself, as cut,
   has had the two paid tests above, plus the free tests on emulated hosts and the tiny model.
-- **Only on emulated hosts so far:** taking a warm GPU offered by another session through the board, keep-warm with more
-  than one GPU (the code refuses it), a persistent-filesystem boot, and the board's launch claims. The board is off by
-  default; leave it off.
+- **Only on emulated hosts so far:** taking a warm GPU offered by another session through the board, a
+  persistent-filesystem boot, and the board's launch claims. The board is off by default; leave it off. Keep-warm works
+  with one GPU only; the code refuses it for more.
 - **Emulation proves logic, not hardware.** The CPU tests cannot show that a real machine boots or that the network
   behaves. A real run can still fail for those reasons. In the code this kit was cut from, boots took about 8 to 9
   minutes at the median and 14 to 18 in about one boot in three; capacity waits ran from seconds to over 20 minutes.
