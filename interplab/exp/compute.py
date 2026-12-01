@@ -420,7 +420,7 @@ class ExpAdapter(PoolAdapter):
                  arm=u.get("arm"), seed=u.get("seed", 0)) for u in units]))
 
     def unit_results(self, unit):
-        exts = [e for e in O.OPS[unit["op"]].outputs if e != "json"]
+        exts = [e for e in O.OPS[unit["op"]].unit_outputs(unit.get("args") or {}) if e != "json"]
         return [part_for(unit["unit_id"]) + "." + e for e in ["json"] + exts]
 
 

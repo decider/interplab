@@ -50,7 +50,7 @@ def test_receipts_file_has_the_measured_phases_and_eight_single_gpu_prices():
         R.hourly("gpu_8x_unknown")
 
 
-@pytest.mark.parametrize("sid", ["exp_demo", "surprisal_demo"])
+@pytest.mark.parametrize("sid", ["exp_demo", "surprisal_demo", "trace_demo"])
 def test_example_studies_have_a_time_limit_at_or_above_the_rule(sid):
     h = _json(os.path.join("studies", sid, "study.json"))["hardware"]
     assert h["max_minutes"] >= C.max_minutes_by_rule(h["work_minutes_estimate"])

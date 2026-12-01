@@ -99,7 +99,8 @@ setting, with its default, is in [docs/ACCOUNTS.md](docs/ACCOUNTS.md).
 ## More
 
 - [docs/QUICKSTART.md](docs/QUICKSTART.md): the free demo step by step, and how you work with the agent.
-- [docs/FIRST_STUDY.md](docs/FIRST_STUDY.md): make your own study from the demo.
+- [docs/FIRST_STUDY.md](docs/FIRST_STUDY.md): make your own study from the demo, and trace which neurons make Qwen3
+  refuse a prompt (section 14).
 - [docs/ACCOUNTS.md](docs/ACCOUNTS.md): set up the accounts, and every variable.
 - [docs/GPU.md](docs/GPU.md): the GPU pool, warm machines and rescuing a session.
 - [docs/COSTS.md](docs/COSTS.md) and [docs/LEDGER.md](docs/LEDGER.md): what a run costs and how the budget is held.

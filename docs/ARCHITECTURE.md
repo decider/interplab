@@ -170,7 +170,7 @@ lists, `extensions` and `amendments`. `smoke` and `validate` never lock.
 
 ## Operations
 
-Eight built-in ops (`ops.py` registers them; `host/nm_exp_ops.py` runs the seven that use a GPU, and
+Nine built-in ops (`ops.py` registers them; `host/nm_exp_ops.py` runs the eight that use a GPU, and
 `api_agent_episode` runs on your machine). All model operations use the Hugging Face transformers backend. The kit has no
 fine-tuning operation and no large-model serving stack; a study that needs one adds its own operation. In the spec, every arg must be one the op
 declares. In a built unit, only mode-changing names (`edit`, `adapter`, `backend` and similar) and wrong values are
@@ -186,6 +186,7 @@ refused, so units may carry labels in `args`.
 | `ablate` | yes | `prompts`, `targets`, `foils`, `neurons` | `baseline` (`zero` or a map) | logit margins `base`, `edited`, `delta` |
 | `steer` | yes | `prompts`, `targets`, `foils`, `neurons`, `value` | `mode` (set, add), `scope` | the same margins |
 | `score_text` | yes | `texts`, `neurons` | none | peak activation per neuron per text |
+| `trace` | yes | `prompts`, `targets` | `foils`, `layers`, `rule` (gxa, relp), `top_k`, `save_full`, `enable_thinking` | per prompt: `objective`, `top` neurons, `layer_totals`, `edit_check`; arrays only with `save_full` |
 
 - Agent episodes: `env` is `file_workspace` or `code_sandbox`; `limits` is `{max_turns, max_tool_calls, max_new_tokens}`;
   `task` is `{prompt, files, tests, system}`. Code runs only in the jail (`host/nm_jail.py`: lowers risk, not a
@@ -193,7 +194,16 @@ refused, so units may carry labels in `args`.
   case) and `INTERPLAB_ANTHROPIC_KEY`.
 - `record` keeps arrays `L<layer>` of shape [texts, neurons] (position 0 is left out), or `t<i>_L<layer>` per token
   with `reduce: none`; with `inputs` (token ids, sha256, spans) it keeps span means. Read them with `data.captures(unit_id)`.
-- `ablate`, `steer`, `score_text` and `record` read **MLP neurons** through `host/nm_hooks.py`. A neuron is one
+- `trace` asks which neurons push the next token toward a target. Per prompt (a string, or a list of chat messages
+  that gets the chat template), the objective is log p(target) - log p(foil) at the last prompt position, or
+  log p(target) without a foil (first token of each, as in `ablate`). A neuron's score is its activation times the
+  gradient of the objective (`gxa`, plain autograd; `relp` uses the RelP backward rules of `host/nm_hooks.py`). `top`
+  ranks the last position by |score|; `top_sum` ranks the score summed over positions 1 and on. `edit_check` then sets
+  the `top_k` neurons to zero at every position from 1 on and measures the objective again (`top`, the change), and
+  does the same for as many seeded random neurons from the same layers (`random`). `predicted_top` is the first-order
+  guess. A big `top` next to a small `random` says the traced neurons matter. `save_full` keeps `p<i>_last` and
+  `p<i>_sum`, [layers, neurons]. Needs `seeds.generation` (the random draw). Not yet run on a rented GPU.
+- `ablate`, `steer`, `score_text`, `record` and `trace` read **MLP neurons** through `host/nm_hooks.py`. A neuron is one
   channel of the MLP hidden vector that feeds `down_proj`; name it `"L3/N7"` (layer 3, neuron 7, zero-based) or
   `{"layer", "index", "positions"}`. Hooks need `model.model.layers[i].mlp` with `gate_proj`, `up_proj`, `down_proj`,
   plus `self_attn` with `o_proj`, and `model.model.norm`: dense decoders in the Qwen3 layout. A branch for Llama-style
@@ -210,7 +220,8 @@ Steps:
    `EXP_OPS = {"my_op": fn}`. For ops that share one resource (a model server) across a batch, add
    `EXP_BATCH_OPS = {"my_op": fn(units, ctx, emit)}` and call `emit(unit, json_dict, arrays=None)` per finished unit.
 2. **Sandbox side**, in `study.py`: `register_op(OpSpec("my_op", about=..., accepts=("texts",), requires=("texts",)))`
-   and `op_files = ("my_ops.py",)`. Add `outputs=("json", "npz")` if the op returns arrays, `generates=True` or
+   and `op_files = ("my_ops.py",)`. Add `outputs=("json", "npz")` if the op returns arrays (and `outputs_of=lambda args: ...` if it writes the npz only
+   for some args, as `trace` does: the pool waits for every file named), `generates=True` or
    `samples=True` for text ops, and `minutes_per_unit=lambda args: ...` so the pool can size batches.
 3. **How the file reaches the host:** `op_files` joins the job bundle uploaded with the host files, and the config key
    `exp.op_modules` names it, so the host imports it by bare name before the first unit. The bundle must stay under

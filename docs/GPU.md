@@ -334,7 +334,7 @@ and about 7 minutes after the launch request, the later studies attached to the 
 6.3 and 5.7 minutes after the terminate request. They did not test more than one GPU (the project the kit was cut from
 ran one study on three GPUs at once; see [STATUS.md](STATUS.md#status-and-limits)), a long capacity wait, a restart
 of the launching machine, the watchdog firing, a health check or a spend cap cancelling a study, the `ablate`, `steer`,
-`score_text` and `agent_episode` operations, large result files, models over 4 billion parameters or the board.
+`score_text`, `trace` and `agent_episode` operations, large result files, models over 4 billion parameters or the board.
 `receipts.json` holds two rows from the first run: `boot_small_model` (6.8 minutes, one measurement) and the rate
 `hf_generate_4b_one_at_a_time` (19.7 tokens a second inside the operation, 16.8 over the whole slot).
 

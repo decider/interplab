@@ -4,8 +4,8 @@ operation ("op") a study's units can ask for.
 The ops themselves run in ``interplab/host/nm_exp_ops.py`` (on the GPU host, or on this machine for the local
 backend) behind one order kind, ``exp_ops``. Ops with ``gpu=False`` run on this machine (``compute.ApiCompute``).
 
-Built in: ``echo``, ``generate``, ``agent_episode``, ``api_agent_episode``, ``record``, ``ablate``, ``steer`` and
-``score_text``.
+Built in: ``echo``, ``generate``, ``agent_episode``, ``api_agent_episode``, ``record``, ``ablate``, ``steer``,
+``score_text`` and ``trace``.
 
 **Your own ops.** A study adds an op in two places, both inside its own folder:
 
@@ -44,6 +44,12 @@ class OpSpec:
     about: str = ""
     accepts: tuple[str, ...] | None = None   # unit args the op reads ("name" or "name=v1|v2"; "*" any); None: undeclared
     requires: tuple[str, ...] = ()          # unit args the op cannot run without ("a|b": either one)
+    # the result files one unit writes, from its args, when they depend on them (``trace`` writes an npz only with
+    # ``save_full``); None: ``outputs``. The pool waits for every file named here, so it must match what the op writes.
+    outputs_of: Callable[[dict], tuple[str, ...]] | None = field(default=None, compare=False)
+
+    def unit_outputs(self, args: dict) -> tuple[str, ...]:
+        return tuple(self.outputs_of(args or {})) if self.outputs_of is not None else self.outputs
 
 
 OPS: dict[str, OpSpec] = {}
@@ -70,6 +76,10 @@ for _s in (
     OpSpec("ablate", about="logit margins with neurons set to a baseline"),
     OpSpec("steer", about="logit margins with neurons set or shifted"),
     OpSpec("score_text", about="peak activation of chosen neurons on given texts"),
+    OpSpec("trace", samples=True, outputs=("json", "npz"),
+           outputs_of=lambda args: ("json", "npz") if args.get("save_full") else ("json",),
+           about="which neurons push the next token toward a target (activation x gradient), with a zeroing check "
+                 "against random neurons"),
 ):
     register_op(_s)
 
@@ -85,7 +95,8 @@ for _name, _acc in dict(
                 "dtype=float16|float32"),
         ablate=("prompts", "targets", "foils", "neurons", "baseline"),
         steer=("prompts", "targets", "foils", "neurons", "mode=set|add", "value", "scope"),
-        score_text=("texts", "neurons")).items():
+        score_text=("texts", "neurons"),
+        trace=("prompts", "targets", "foils", "layers", "rule=gxa|relp", "top_k", "save_full", "enable_thinking")).items():
     OPS[_name] = replace(OPS[_name], accepts=_acc)
 
 # The args each built-in op cannot run without: a unit that lacks one fails when its wave is built, not on the host.
@@ -96,7 +107,8 @@ for _name, _req in dict(
         record=("texts|inputs",),
         ablate=("prompts", "targets", "foils", "neurons"),
         steer=("prompts", "targets", "foils", "neurons", "value"),
-        score_text=("texts", "neurons")).items():
+        score_text=("texts", "neurons"),
+        trace=("prompts", "targets")).items():
     OPS[_name] = replace(OPS[_name], requires=_req)
 
 

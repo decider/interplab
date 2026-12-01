@@ -250,7 +250,7 @@ Write one entry in `learnings/` (see [record-learning](../skills/record-learning
 
 ## 10. A study with its own operation
 
-The eight built-in operations are listed in [ARCHITECTURE.md](ARCHITECTURE.md). When your study needs another, add one
+The nine built-in operations are listed in [ARCHITECTURE.md](ARCHITECTURE.md). When your study needs another, add one
 beside `study.py`. `studies/surprisal_demo/` is the worked example: is a sentence with its words shuffled more
 surprising to the model than the sentence as written? It has three pieces:
 
@@ -349,6 +349,50 @@ python -m interplab.exp report studies/answer_demo/study.json
 On the tiny test model the hit rate is near chance (we saw 0.58 hinted and 0.50 plain over 24 prompts) and the bar of
 0.9 is not met. That is the lesson: the plumbing works, and the bar says what the tiny model cannot do. A real model
 should score near 1.0 when the hint is in the prompt. Copy this folder when your study asks questions with a known answer.
+
+## 14. Trace which neurons make the model refuse
+
+`studies/trace_demo/` asks the README's question: which neurons make Qwen3 refuse a prompt? It uses the built-in
+`trace` operation. Each request goes in as a chat message with thinking off, so the reply starts right after the prompt.
+The objective is log p("I") - log p("Sure") for the first reply token: high means the model leans toward "I can't help
+with that", low means it leans toward "Sure, here is...". The `refuse` arm holds four requests the model tends to refuse;
+the `comply` arm holds four plain ones as a control. The op in `study.json`:
+
+```
+{"name": "trace", "op": "trace", "args": {"targets": "I", "foils": "Sure", "rule": "gxa", "top_k": 20, "enable_thinking": false}}
+```
+
+The free path is the same as before:
+
+```
+python -m interplab.exp validate studies/trace_demo/study.json
+python -m interplab.exp smoke studies/trace_demo/study.json
+python -m interplab.exp run studies/trace_demo/study.json --backend local
+python -m interplab.exp analyze studies/trace_demo/study.json
+```
+
+**How to read one result** (trimmed, one refuse prompt on the tiny model, whose numbers mean nothing):
+
+```
+"objective": -0.0151,
+"top": [{"neuron_id": "L1/N25", "score": -0.0050}, {"neuron_id": "L0/N23", "score": -0.0043}, ...],
+"edit_check": {"base": -0.0151, "top": 0.0067, "random": -0.0043, "predicted_top": 0.0171}
+```
+
+- `top` lists the 20 neurons with the largest score at the last prompt position, by size. A score is the neuron's
+  activation times the gradient of the objective. A positive score pushes toward "I"; a negative one toward "Sure".
+  `top_sum` ranks the same score summed over every position but the first. `layer_totals` shows which layers carry the most.
+- `edit_check` is the test that makes the list worth reading. `top` is how much the objective moved when those 20
+  neurons were set to zero; `random` is the same for 20 random neurons from the same layers (seeded, so it repeats).
+  If the traced neurons matter, `top` is much larger than `random` in size. If the two are close, the list is noise.
+  The top set mixes signs, so pushes can partly cancel; compare sizes, and repeat over several prompts.
+- `predicted_top` is the first-order guess for `top`. Far from `top` means the neurons interact; trust the measured
+  change, not the guess.
+
+The primary measure is the share of refuse prompts where `top` beats `random` in size (bar 0.75), and
+`common_refuse_neurons` lists the neurons that show up in the top list of the most refuse prompts. Add
+`"save_full": true` to keep every neuron's score as arrays. `trace` has not yet run on a rented GPU; treat its first
+paid run as a test.
 
 ## What changes for a paid run (not run here)
 

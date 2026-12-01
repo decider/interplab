@@ -62,7 +62,8 @@ and results upload to Hugging Face only with `--hf-sync PREFIX`.
 That is two runs, on one GPU type, with small studies. They did not test more than one GPU (the code the kit was cut from
 did; see [Status and limits](#status-and-limits)), a long capacity wait, a
 crash or restart of the launching machine, the watchdog ending a machine, a health check or a spend cap cancelling a
-study on real hardware, the built-in `ablate`, `steer`, `score_text` and `agent_episode` operations on a rented GPU,
+study on real hardware, the built-in `ablate`, `steer`, `score_text`, `trace` and `agent_episode` operations on a rented GPU (`trace` is new
+and has run only on the CPU with the tiny test model),
 large result files, models above 4 billion parameters, the board or `interactive`. Treat your own first paid run as a
 test: reserve a small amount and watch it.
 
@@ -79,7 +80,7 @@ interplab/ledger/    the budget ledger as code
 interplab/config/    the default host config
 interplab/smoke/, interplab/fixtures/   emulated hosts and toy handlers for tests
 studies/<id>/       one folder per study: study.json (the spec) and study.py (the class); the record lands beside them
-                    (examples: exp_demo, answer_demo, length_demo, surprisal_demo)
+                    (examples: exp_demo, answer_demo, length_demo, surprisal_demo, trace_demo)
 skills/             step-by-step procedures for the agent
 hooks/              the optional launch gate
 docs/               architecture, GPU guide, accounts, comparison, first study, operating lessons, status

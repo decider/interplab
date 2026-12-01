@@ -302,6 +302,186 @@ def op_steer(unit, ctx):
     return dict(base=base, edited=ed, delta=[e - b for e, b in zip(ed, base)]), None
 
 
+TRACE_RULES = ("gxa", "relp")
+
+
+def _prompt_ids(ctx, p, enable_thinking=None):
+    """Token ids [1, T] of one prompt: a string is tokenized as is (as ``ablate`` and ``steer`` do); a list of
+    {role, content} messages goes through the chat template with the generation prompt added."""
+    t = _torch()
+    if isinstance(p, str):
+        ids = ctx.tok(p, return_tensors="pt").input_ids
+    else:
+        kw = {} if enable_thinking is None else {"enable_thinking": bool(enable_thinking)}
+        ids = ctx.tok.apply_chat_template(list(p), add_generation_prompt=True, return_tensors="pt", **kw)
+        if not isinstance(ids, t.Tensor):
+            ids = ids["input_ids"]
+    return ids.to(next(ctx.model.parameters()).device)
+
+
+def _token(ctx, text):
+    """The first token of ``text`` (no special tokens), the convention of ``ablate`` and ``steer``."""
+    ids = ctx.tok(text, add_special_tokens=False).input_ids
+    if not ids:
+        raise ValueError(f"target or foil {text!r} has no tokens")
+    return int(ids[0])
+
+
+def _last_logits(ctx, ids):
+    """Logits at the last position, float32 [V]. Asks the model for the last position only (saves a [T, V] tensor)."""
+    try:
+        out = ctx.model(ids, logits_to_keep=1, use_cache=False)
+    except TypeError:
+        out = ctx.model(ids, use_cache=False)
+    return out.logits[0, -1].float()
+
+
+def trace_objective(logits, ti, fi):
+    """log p(target) - log p(foil) from last-position logits; log p(target) alone when ``fi`` is None."""
+    t = _torch()
+    lp = t.log_softmax(logits.float(), -1)
+    return lp[ti] - lp[fi] if fi is not None else lp[ti]
+
+
+def _measure(ctx, ids, ti, fi, edit=None):
+    t = _torch()
+    with t.no_grad():
+        if edit is None:
+            return float(trace_objective(_last_logits(ctx, ids), ti, fi))
+        with edit():
+            return float(trace_objective(_last_logits(ctx, ids), ti, fi))
+
+
+def _trace_scores(ctx, ids, ti, fi, layers, rule):
+    """One forward with attribution on and one backward. Returns (objective, last [L, I], summed [L, I]) as float32
+    CPU tensors: ``last`` is the Leaves score at the last position, ``summed`` the same score summed over positions
+    1..T-1 (position 0, the attention sink, is never edited, so it is left out). The graph is freed before return."""
+    t = _torch()
+    with t.enable_grad(), ctx.hooks.attribution(rule=rule, baseline="zero") as lv:
+        obj = trace_objective(_last_logits(ctx, ids), ti, fi)
+        grads = t.autograd.grad(obj, lv.inputs(layers, embed=False))
+        last, summed = [], []
+        for L, g in zip(layers, grads):
+            s = lv.score(L, grad=g)[0]                     # [T, I] float32: (a - 0) * d objective / d a
+            last.append(s[-1].detach().cpu())
+            summed.append(s[1:].sum(0).detach().cpu())
+            del s
+        value = float(obj.detach())
+        del obj, grads
+    return value, t.stack(last), t.stack(summed)
+
+
+def _rows(layers, score, idx):
+    """[{neuron_id, layer, neuron, score}] for flat indices ``idx`` into a [L, I] score array."""
+    n = score.shape[1]
+    out = []
+    for j in idx:
+        L, i = layers[int(j) // n], int(j) % n
+        out.append(dict(neuron_id=f"L{L}/N{i}", layer=L, neuron=i, score=float(score.reshape(-1)[int(j)])))
+    return out
+
+
+def op_trace(unit, ctx):
+    """Which MLP neurons push the next token toward a target. ``args``: prompts [str | messages], targets, foils
+    (optional; null for none), layers (default all), rule (gxa | relp, default gxa), top_k (default 20), save_full
+    (default false), enable_thinking (chat prompts only). Per prompt: objective = log p(target) - log p(foil) at the last
+    prompt position (log p(target) alone without a foil); score of neuron i at layer L = a * d objective / d a, its
+    activation times the gradient (``gxa``: plain autograd; ``relp``: the RelP backward rules of ``nm_hooks``), at the
+    last position (the ranked view, ``top``) and summed over positions >= 1 (``top_sum``). Then ``edit_check``: the
+    objective again with the top_k neurons (by |last-position score|) set to zero at every position >= 1, and with
+    the same number of seeded random neurons from the same layers set to zero; ``top`` and ``random`` are the changes.
+    Arrays (only with save_full): ``p<i>_last`` and ``p<i>_sum``, [layers, neurons] float32."""
+    import numpy as np
+    t = _torch()
+    a = unit["args"]
+    if isinstance(a["prompts"], str):
+        raise ValueError("prompts must be a list of prompts, not one string")
+    prompts = list(a["prompts"])
+    n = len(prompts)
+
+    def per_prompt(key):
+        v = a.get(key)
+        if v is None or isinstance(v, str):
+            return [v] * n
+        v = list(v)
+        if len(v) != n:
+            raise ValueError(f"{key} has {len(v)} entries for {n} prompts")
+        return v
+    targets, foils = per_prompt("targets"), per_prompt("foils")
+    if any(x is None for x in targets):
+        raise ValueError("every prompt needs a target")
+    rule = a.get("rule", "gxa")
+    if rule not in TRACE_RULES:
+        raise ValueError(f"rule must be one of {TRACE_RULES}, got {rule!r}")
+    nl, ni = ctx.hooks.n_layers, ctx.hooks.n_neurons
+    layers = list(range(nl)) if a.get("layers") is None else sorted(set(int(x) for x in a["layers"]))
+    if not layers or not all(0 <= L < nl for L in layers):
+        raise ValueError(f"layers must be in [0, {nl})")
+    top_k = int(a.get("top_k", 20))
+    if not 1 <= top_k <= len(layers) * ni:
+        raise ValueError(f"top_k must be between 1 and {len(layers) * ni}")
+    seed = int(unit.get("seed", 0)) & 0x7FFFFFFF
+    dev = next(ctx.model.parameters()).device
+    rows, arrays = [], {}
+    for p_i, (p, tgt, foil) in enumerate(zip(prompts, targets, foils)):
+        ids = _prompt_ids(ctx, p, a.get("enable_thinking"))
+        if ids.shape[1] < 2:
+            raise ValueError(f"prompt {p_i} has {ids.shape[1]} token; it needs at least 2 (position 0 is never edited)")
+        ti = _token(ctx, tgt)
+        fi = None if foil is None else _token(ctx, foil)
+        value, last, summed = _trace_scores(ctx, ids, ti, fi, layers, rule)
+        if not (bool(t.isfinite(last).all()) and bool(t.isfinite(summed).all()) and np.isfinite(value)):
+            raise ValueError(f"prompt {p_i}: the trace gave a value that is not finite")
+        k = top_k
+        top_idx = t.argsort(last.reshape(-1).abs(), descending=True)[:k].tolist()
+        top_sum_idx = t.argsort(summed.reshape(-1).abs(), descending=True)[:k].tolist()
+        top = _rows(layers, last, top_idx)
+        top_sites = [(r["layer"], r["neuron"]) for r in top]
+        # seeded random neurons, as many per layer as the top set has, from the neurons not in it
+        rng = np.random.default_rng([seed, p_i])
+        rand_sites = []
+        for L in layers:
+            chosen = {i for LL, i in top_sites if LL == L}
+            if not chosen:
+                continue
+            pool = np.array([i for i in range(ni) if i not in chosen])
+            m = min(len(chosen), len(pool))
+            rand_sites += [(L, int(i)) for i in sorted(rng.choice(pool, size=m, replace=False))]
+        if __package__:
+            from . import nm_hooks as NH
+        else:
+            import nm_hooks as NH
+        base = _measure(ctx, ids, ti, fi)
+        top_ed = _measure(ctx, ids, ti, fi, lambda: ctx.hooks.ablate([NH.Site(L, i) for L, i in top_sites]))
+        rand_ed = _measure(ctx, ids, ti, fi, lambda: ctx.hooks.ablate([NH.Site(L, i) for L, i in rand_sites]))
+        flat_sum = summed.reshape(-1)
+        predicted = -float(sum(flat_sum[layers.index(L) * ni + i] for L, i in top_sites))
+        rows.append(dict(
+            prompt=p_i, n_tokens=int(ids.shape[1]),
+            target=dict(text=tgt, id=ti, token=ctx.tok.decode([ti])),
+            foil=None if fi is None else dict(text=foil, id=fi, token=ctx.tok.decode([fi])),
+            objective=value, score_total=float(last.sum()),
+            top=top, top_sum=_rows(layers, summed, top_sum_idx),
+            layer_totals=[dict(layer=L, last=float(last[j].sum()), last_abs=float(last[j].abs().sum()),
+                               all=float(summed[j].sum()), all_abs=float(summed[j].abs().sum()))
+                          for j, L in enumerate(layers)],
+            edit_check=dict(base=base, top=top_ed - base, random=rand_ed - base, top_edited=top_ed,
+                            random_edited=rand_ed, predicted_top=predicted, n_top=len(top_sites),
+                            n_random=len(rand_sites), random_neurons=[f"L{L}/N{i}" for L, i in rand_sites])))
+        if a.get("save_full"):
+            arrays[f"p{p_i}_last"] = last.numpy().astype(np.float32)
+            arrays[f"p{p_i}_sum"] = summed.numpy().astype(np.float32)
+        del ids, last, summed
+        if dev.type == "cuda":
+            t.cuda.empty_cache()
+    mean = (lambda xs: float(sum(xs) / len(xs)) if xs else None)
+    return dict(rule=rule, view="last", layers=layers, n_neurons=int(ni), top_k=top_k, prompts=rows,
+                edit_check=dict(top=mean([r["edit_check"]["top"] for r in rows]),
+                                random=mean([r["edit_check"]["random"] for r in rows]),
+                                top_abs=mean([abs(r["edit_check"]["top"]) for r in rows]),
+                                random_abs=mean([abs(r["edit_check"]["random"]) for r in rows]))), arrays or None
+
+
 def op_score_text(unit, ctx):
     """``args``: texts, neurons. Peak activation of each neuron on each text over positions >= 1."""
     a = unit["args"]
@@ -328,7 +508,7 @@ def _single(batch_fn):
 
 
 OPS = {"echo": op_echo, "generate": op_generate, "agent_episode": op_agent_episode, "record": op_record,
-       "ablate": op_ablate, "steer": op_steer, "score_text": op_score_text}
+       "ablate": op_ablate, "steer": op_steer, "score_text": op_score_text, "trace": op_trace}
 BUILTIN = frozenset(OPS)
 PLUGINS = {}     # module name -> module, once its ops are in the tables
 
