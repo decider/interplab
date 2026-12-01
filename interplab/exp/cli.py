@@ -343,6 +343,10 @@ def cmd_run(a):
     if problem:
         print("refused: " + problem)
         return 1
+    if a.backend == "lambda" and not os.environ.get("LAMBDA_CLOUD_API"):   # before the pool, which would retry forever
+        print("refused: LAMBDA_CLOUD_API is not set: renting a GPU needs the provider's API key "
+              "(python -m interplab.doctor shows what is set up)")
+        return 1
     exp.hold_on_fail_minutes = max(float(a.hold_on_fail), 0.0)
     gpus = a.max_gpus if a.max_gpus is not None else exp.spec.hardware.max_gpus
     exp.keep_warm_minutes = Wm.resolve_keep_warm(a.backend, exp.spec.kind, gpus, a.keep_warm, a.no_keep_warm,

@@ -214,7 +214,7 @@ chat with your agent; set it in your shell.
 | `INTERPLAB_TEST` | `1` runs the tiny test model on emulated hosts with mock API replies; set it for every free command | unset |
 | `INTERPLAB_LAMBDA_SSH_KEY` | name of the SSH key on the GPU account | `lambda_ssh_key` in `settings.json`, else the account's only key |
 | `INTERPLAB_HF_PREFIX` | folder in your dataset; a study uploads under `<prefix>/<study id>` | `hf_prefix` in `settings.json`, else `studies` |
-| `INTERPLAB_MAX_INSTANCES` | the most GPU instances on the account at once (wins over `settings.json`) | `max_gpu_instances` in `settings.json`, else 2; at most 16 |
+| `INTERPLAB_MAX_INSTANCES` | the most GPU instances on the account at once (wins over `settings.json`) | `max_gpu_instances` in `settings.json`, else 2; at most 64 |
 | `INTERPLAB_SETTINGS` | path of another settings file | `settings.json` at the kit root |
 | `INTERPLAB_ANTHROPIC_BASE_URL` | another address for the LLM provider's API | the provider's own |
 | `INTERPLAB_EXP_RAW` | root folder for raw outputs; a study writes to `<root>/<study id>/` | `runs/exp` |
@@ -225,7 +225,7 @@ chat with your agent; set it in your shell.
 | `INTERPLAB_GPU_BOARD` | the shared GPU board for several sessions on one account. Off unless it names a remote: `origin` (or `1`, `on`, `true`, `yes`) for this checkout's origin, or a URL or path. Leave it unset | off |
 
 The kit sets a few more names itself (`INTERPLAB_DEADLINE_UNIX`, the registry, event and board details) or reads them
-only in tests. `INTERPLAB_LAUNCH_TYPES` narrows one launch to some of the study's own machine types and can never add one. The README's table lists each with who sets it; you do not need to set them.
+only in tests. `INTERPLAB_LAUNCH_TYPES` narrows one launch to some of the study's own machine types and can never add one. The table below lists each with who sets it; you do not need to set them.
 
 ## Every environment variable
 
@@ -240,7 +240,7 @@ Accounts and settings you will normally set:
 | `INTERPLAB_ANTHROPIC_KEY` | API key for model-graded studies and API episodes; deliberately not `ANTHROPIC_API_KEY`, so your coding agent's key is never used for study calls | you, only if a study uses a model |
 | `INTERPLAB_ANTHROPIC_BASE_URL` | another address for those API calls; the key is sent there, so use only an address you trust | you, optional |
 | `INTERPLAB_LAMBDA_SSH_KEY` | name of the SSH key on the GPU account; empty means the account's only key | you, optional |
-| `INTERPLAB_MAX_INSTANCES` | the most GPU instances on the account at once (default 2, at most 16); wins over `max_gpu_instances` in `settings.json` | you |
+| `INTERPLAB_MAX_INSTANCES` | the most GPU instances on the account at once (default 2, at most 64); wins over `max_gpu_instances` in `settings.json` | you |
 | `INTERPLAB_SETTINGS` | path of another settings file | you, optional |
 | `INTERPLAB_TEST` | `1`: tiny model, mock API replies, emulated hosts. Set it for every free command; leave it unset for a real run | you |
 | `INTERPLAB_GPU_BOARD` | the shared GPU board for several sessions on one account. Off unless it names a remote: `origin` (or `1`, `on`, `true`, `yes`) for this checkout's origin, or a URL or path. Leave it unset | you, rarely |
@@ -262,7 +262,7 @@ Names the kit sets or reads for itself. You normally leave these alone:
 
 ## A short order of work
 
-1. Do the [quickstart](../README.md#try-it-in-ten-minutes-with-no-accounts) first. It needs no account.
+1. Do the [quickstart](QUICKSTART.md) first. It needs no account.
 2. Make the storage account and a private dataset. Run `python -m interplab.infra.hf_store create`.
 3. Make the GPU account, the API key and an SSH key. Run `python -m interplab.infra.gpu_access --out runs/access.json`.
 4. Only if a study grades with a model: make the LLM key.

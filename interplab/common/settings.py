@@ -27,7 +27,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 DEFAULTS = {"max_gpu_instances": 2, "hf_dataset": "", "hf_prefix": "studies", "lambda_ssh_key": ""}
 ENV = {"max_gpu_instances": "INTERPLAB_MAX_INSTANCES", "hf_dataset": "INTERPLAB_HF_DATASET",
        "hf_prefix": "INTERPLAB_HF_PREFIX", "lambda_ssh_key": "INTERPLAB_LAMBDA_SSH_KEY"}
-HARD_MAX_INSTANCES = 16     # a typing slip must not turn into a fleet: more than this is refused outright
+HARD_MAX_INSTANCES = 64     # a typing slip must not turn into a fleet: more than this is refused outright
 
 
 def path():

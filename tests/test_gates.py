@@ -135,8 +135,9 @@ def test_run_and_chain_refuse_a_rented_gpu_without_a_ledger_reservation(tmp_path
     assert "holds 0.50 USD" in out and "0.86 USD" in out
 
 
-def test_run_refuses_a_rented_gpu_without_the_approval_flag_or_a_capacity_wait(tmp_path, paid, capsys):
+def test_run_refuses_a_rented_gpu_without_the_approval_flag_or_a_capacity_wait(tmp_path, paid, capsys, monkeypatch):
     from interplab.ledger import api as LG
+    monkeypatch.setenv("LAMBDA_CLOUD_API", "fake-not-a-key")                    # past the key check; the flags refuse
     LG.init("100", root=tmp_path / "ledger")
     LG.reserve("demo", "0.86", root=tmp_path / "ledger")
     for flags, word in ((["--wait-capacity", "5"], "--allow-launch"), (["--allow-launch"], "--wait-capacity"),
@@ -293,6 +294,18 @@ def test_chain_refuses_a_rented_gpu_without_the_provider_key_before_any_link_run
     assert cli.main(["chain", paid, "--backend", "lambda", "--experimental", "--allow-launch", "--wait-capacity", "5"]) == 1
     out = capsys.readouterr().out
     assert "LAMBDA_CLOUD_API is not set" in out and "refused before anything ran" in out
+    assert not (tmp_path / "raw" / "demo").exists()
+
+
+def test_run_refuses_a_rented_gpu_without_the_provider_key(tmp_path, paid, capsys):
+    """With the flags and the reservation in place, run went on to the GPU pool, which retried every 30 s on a
+    KeyError and never said the key was missing. It now refuses up front, names the key and never prints one."""
+    from interplab.ledger import api as LG
+    LG.init("100", root=tmp_path / "ledger")
+    LG.reserve("demo", "0.86", root=tmp_path / "ledger")
+    assert cli.main(["run", paid, "--backend", "lambda", "--experimental", "--allow-launch", "--wait-capacity", "5"]) == 1
+    out = capsys.readouterr().out
+    assert "refused: LAMBDA_CLOUD_API is not set" in out and "interplab.doctor" in out
     assert not (tmp_path / "raw" / "demo").exists()
 
 

@@ -1,5 +1,5 @@
 """interplab/common/settings.py: the user's settings file, the environment variables that win over it, the defaults,
-the refusal of an unknown key and the 1..16 bound on GPU instances."""
+the refusal of an unknown key and the 1..64 bound on GPU instances."""
 import json
 
 import pytest
@@ -85,23 +85,23 @@ def test_a_file_that_is_not_an_object_is_refused(clean):
         ST.load()
 
 
-@pytest.mark.parametrize("n", [1, 2, 16])
-def test_the_bound_accepts_one_to_sixteen(clean, monkeypatch, n):
+@pytest.mark.parametrize("n", [1, 2, 16, 64])
+def test_the_bound_accepts_one_to_sixty_four(clean, monkeypatch, n):
     monkeypatch.setenv("INTERPLAB_MAX_INSTANCES", str(n))
     assert ST.max_gpu_instances() == n
 
 
-@pytest.mark.parametrize("n", ["0", "-1", "17", "100"])
-def test_the_bound_refuses_zero_and_more_than_sixteen(clean, monkeypatch, n):
+@pytest.mark.parametrize("n", ["0", "-1", "65", "100"])
+def test_the_bound_refuses_zero_and_more_than_sixty_four(clean, monkeypatch, n):
     monkeypatch.setenv("INTERPLAB_MAX_INSTANCES", n)
-    with pytest.raises(ValueError, match="1..16"):
+    with pytest.raises(ValueError, match="1..64"):
         ST.max_gpu_instances()
-    assert ST.HARD_MAX_INSTANCES == 16
+    assert ST.HARD_MAX_INSTANCES == 64
 
 
 def test_the_bound_also_applies_to_the_file(clean):
-    clean.write_text(json.dumps({"max_gpu_instances": 40}))
-    with pytest.raises(ValueError, match="1..16"):
+    clean.write_text(json.dumps({"max_gpu_instances": 80}))
+    with pytest.raises(ValueError, match="1..64"):
         ST.max_gpu_instances()
 
 

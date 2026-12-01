@@ -66,6 +66,7 @@ def run_cli(monkeypatch, argv, exp=None):
     monkeypatch.setattr(exp_cli, "load_experiment", lambda path: exp)
     monkeypatch.setattr(exp_cli, "_compute", lambda e, a, raw=None: "compute")
     monkeypatch.setattr(exp_cli, "hf_sync_cfg", lambda a, spec: None)
+    monkeypatch.setenv("LAMBDA_CLOUD_API", "fake-not-a-key")        # past run's key check; nothing is launched here
     return exp_cli.main(["run", "s.json", *argv]), exp
 
 

@@ -19,7 +19,7 @@ Ask a new user these four things before any work. Write the answers into `plans/
 1. **The research question**, in one or two sentences, and what would count as an answer.
 2. **The budget ceiling in USD**: the most the whole project may ever spend, GPU and API calls together.
 3. **The most GPUs at once** on the account, every session counted. Set it as `max_gpu_instances` in `settings.json`
-   (default 2, at most 16). A spec's `hardware.max_gpus` must fit it.
+   (default 2, at most 64). A spec's `hardware.max_gpus` must fit it.
 4. **Which accounts are set up** (see [README.md](README.md)): the GPU provider, the Hugging Face token and private
    dataset, and the LLM judge key. None is needed for the demo.
 

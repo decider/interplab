@@ -31,7 +31,7 @@ paid backend outright; use it with `--backend local` or `pool-local`, and put pa
    then it keeps the machine so that you can fix the study and run again. Release it if you will not.
 6. **A watchdog ends the machine at its deadline,** and a cost controller ends it sooner if minutes times the hourly
    price would pass the cap. The close step reads the provider's list until the instance is gone. All three run on the
-   launching machine (see the warning at the top of the [README](../README.md)).
+   launching machine (see "Good to know" in the [README](../README.md)).
 7. **The pass bar is locked when `run` starts,** with the question, the caps, the arms, the seeds and the generation
    limits. A later `run` with a different value is refused unless you pass `--amend` with the user's words. One
    exception: `hardware.max_minutes` may rise once, by up to 25%, and the lock records it.

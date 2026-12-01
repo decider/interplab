@@ -361,7 +361,7 @@ on its own: the user says so, in words, in the same session.
 2. **Price the hardware honestly.** `hardware.gpu_types` maps each GPU type you allow to its hourly price in USD. The
    launcher has no default type, so it never takes a type, or a price, that nobody named. `max_minutes` is the hard
    deadline, `work_minutes_estimate` is your estimate of the work, and `max_gpus` is 1 up to the user's limit
-   `max_gpu_instances` in `settings.json` (default 2, at most 16). `time_limit_generous` wants `max_minutes` at or above
+   `max_gpu_instances` in `settings.json` (default 2, at most 64). `time_limit_generous` wants `max_minutes` at or above
    25 (boot) plus twice the work. Check the provider's page for current prices. `cost` then gives the worst case.
 3. **Set generation caps from a pilot.** Any step that generates text needs `max_new_tokens`, at about twice the
    longest message seen in a pilot, thinking included.

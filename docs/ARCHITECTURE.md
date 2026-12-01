@@ -326,7 +326,7 @@ in force.
 
 | Setting | Variable | Default | Meaning |
 |---|---|---|---|
-| `max_gpu_instances` | `INTERPLAB_MAX_INSTANCES` | 2 (at most 16) | most GPU instances on the account at once, every session counted; a launch past it is refused |
+| `max_gpu_instances` | `INTERPLAB_MAX_INSTANCES` | 2 (at most 64) | most GPU instances on the account at once, every session counted; a launch past it is refused |
 | `hf_dataset` | `INTERPLAB_HF_DATASET` | none | the private dataset for results, `user/name`; none keeps results on disk |
 | `hf_prefix` | `INTERPLAB_HF_PREFIX` | `studies` | a study uploads under `<hf_prefix>/<study id>` |
 | `lambda_ssh_key` | `INTERPLAB_LAMBDA_SSH_KEY` | none | name of the account's SSH key to launch with; empty means the account's only key |

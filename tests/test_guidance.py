@@ -60,14 +60,15 @@ def test_every_relative_link_in_a_document_resolves(path):
     assert not broken, f"{path.relative_to(KIT)} links to missing files: {broken}"
 
 
-def test_the_first_screen_of_the_readme_states_what_a_user_must_know():
-    """The limits nobody should learn late stay on the first screen: what the checks do not stop (with the page that
-    lists it), no promise of support, and a GPU keeps billing when the machine that launched it dies, with the
-    commands that find and end it."""
-    head = "\n".join((KIT / "README.md").read_text().splitlines()[:40])
-    for must in ("does **not** stop", "docs/LIMITS.md", "no promise of support", "experimental", "keeps billing",
+def test_the_readme_states_what_a_user_must_know():
+    """The limits nobody should learn late stay in the README itself, not only in a linked page: what the checks do
+    not stop (with the page that lists it), that paid runs are experimental, no promise of support, and that a GPU keeps
+    billing when the machine that launched it dies, with the commands that find and end it. The opening says what the
+    kit does; these live under "Good to know" and "License"."""
+    text = (KIT / "README.md").read_text()
+    for must in ("do **not** stop", "docs/LIMITS.md", "no promise of support", "--experimental", "keeps billing",
                  "python -m interplab.exp warm status", "python -m interplab.infra.gpu_access --out", "python -m interplab.exp warm release --all"):
-        assert must in head, f"the README's first 40 lines no longer say: {must}"
+        assert must in text, f"the README no longer says: {must}"
 
 
 def test_the_suite_does_not_depend_on_the_test_switch_left_in_the_shell():
