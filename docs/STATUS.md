@@ -59,7 +59,8 @@ and results upload to Hugging Face only with `--hf-sync PREFIX`.
 
 ### What the two runs did not test
 
-That is two runs, on one GPU type, with small studies. They did not test more than one GPU, a long capacity wait, a
+That is two runs, on one GPU type, with small studies. They did not test more than one GPU (the code the kit was cut from
+did; see [Status and limits](#status-and-limits)), a long capacity wait, a
 crash or restart of the launching machine, the watchdog ending a machine, a health check or a spend cap cancelling a
 study on real hardware, the built-in `ablate`, `steer`, `score_text` and `agent_episode` operations on a rented GPU,
 large result files, models above 4 billion parameters, the board or `interactive`. Treat your own first paid run as a
@@ -117,7 +118,9 @@ Skills for the agent: [design-card](../skills/design-card/SKILL.md), [run-experi
   `interplab/infra/gpu_access.py` and `interplab/infra/jupyter_term.py`.
 - **What has run on real hardware.** The code this kit was cut from ran for about two weeks of daily use by one person
   with coding agents: roughly 85 logged pool runs on rented GPUs and 67 locked studies, mostly on one GPU type, with 38
-  logged incidents, 12 of which became guards in code. The rules here come from those incidents. The kit itself, as cut,
+  logged incidents, 12 of which became guards in code. The rules here come from those incidents. Several GPUs at once
+  ran there too: one study split its work across three rented H100s in one queue, another across two, and up to four
+  GPUs were live on the account at once for separate studies. The kit's pool is that same code, renamed. The kit itself, as cut,
   has had the two paid tests above, plus the free tests on emulated hosts and the tiny model.
 - **Only on emulated hosts so far:** taking a warm GPU offered by another session through the board, a
   persistent-filesystem boot, and the board's launch claims. The board is off by default; leave it off. Keep-warm works

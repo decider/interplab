@@ -9,8 +9,8 @@ Qwen3 refuse this prompt?", set a budget, and your coding agent (Claude Code or 
 - **Rents the GPUs.** It watches the GPU provider for free machines (every 5 seconds), rents them the moment they show
   up, and shuts them down when the work is done or the time or money runs out.
 - **Scales to as many GPUs as you allow.** Rented GPUs work as a pool: a study's work waits in a queue, and each free
-  GPU takes the next piece. You set the limit, up to 64. So far, more than one GPU at once has run only on emulated
-  hosts, not on real ones. Studies can line up too: `chain` runs them one after another, and with `--keep-warm` and one
+  GPU takes the next piece. You set the limit, up to 64. The same pool code has run one study on three rented GPUs at
+  once, and up to four GPUs on one account at once ([docs/STATUS.md](docs/STATUS.md)). Studies can line up too: `chain` runs them one after another, and with `--keep-warm` and one
   GPU the next study reuses the machine that is already up.
 - **Writes up what it found,** null results included, and records what it cost.
 

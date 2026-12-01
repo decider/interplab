@@ -331,7 +331,8 @@ container restart on every helper at once (each piece is tested alone).
 **The kit's own two paid runs** (28 November 2026; results, costs and findings in
 [STATUS.md](STATUS.md#what-has-been-tested)) each ran a short `chain` on one `gpu_1x_rtx6000`. The host answered 6.8
 and about 7 minutes after the launch request, the later studies attached to the warm host, and the instance was gone
-6.3 and 5.7 minutes after the terminate request. They did not test more than one GPU, a long capacity wait, a restart
+6.3 and 5.7 minutes after the terminate request. They did not test more than one GPU (the project the kit was cut from
+ran one study on three GPUs at once; see [STATUS.md](STATUS.md#status-and-limits)), a long capacity wait, a restart
 of the launching machine, the watchdog firing, a health check or a spend cap cancelling a study, the `ablate`, `steer`,
 `score_text` and `agent_episode` operations, large result files, models over 4 billion parameters or the board.
 `receipts.json` holds two rows from the first run: `boot_small_model` (6.8 minutes, one measurement) and the rate
