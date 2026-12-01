@@ -93,7 +93,7 @@ setting, with its default, is in [docs/ACCOUNTS.md](docs/ACCOUNTS.md).
   ```
 
   If a run was going, give the same `run` command again: it re-attaches and finishes. See [docs/GPU.md](docs/GPU.md).
-- **Tested on** Python 3.12 on Linux, with two small paid runs on one GPU type. Windows is not supported.
+- **Tested on** Python 3.12 on Linux, with three small paid runs on one GPU type. Windows is not supported.
   [docs/STATUS.md](docs/STATUS.md) says what has been tested and what has not.
 
 ## More

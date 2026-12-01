@@ -43,6 +43,9 @@ not always stop a repeat; checks in code did. So where a check exists, it is nam
 - **A stall is no progress for 10 minutes,** whatever the process or a status line says. Wait in blocks of at most 5
   minutes (`python -m interplab.common.watch PROGRESS.json --pid P`) so messages get through. The pool applies the same
   rule to a worker: its stacks are dumped, its units go back to the queue and it is closed.
+- **The provider can take about 9 minutes to show an ended machine as gone.** The run waits for that, so it can confirm
+  that billing stopped, and counts the wait in the cost upper bound. It looks idle meanwhile; check the launch log for
+  `verify: instance terminating` before you call it stuck (1 December 2026, the trace test).
 - **Time a 1 to 5% slice first and project the full run.** A scan estimated from a small model ran about ten times
   slower on a large one and could not finish. A projection over 15 minutes needs a faster design or a stated reason.
 - **Never block on a foreground wait while a watcher may fire.** A study stopped itself and held its GPU; the notice sat

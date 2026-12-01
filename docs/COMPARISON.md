@@ -5,7 +5,7 @@ whole rented GPUs bought by the hour, and a dollar budget. Part of its money con
 agent follows (the ledger is advisory). Many public tools do parts of this much better, especially renting machines on
 many clouds, tracking runs, and running model evaluations. No tool we read checks a study's design before spending,
 locks the pass bar and reserves the worst-case cost in a ledger, all together. That claim is limited to the pages we
-read. It is not proof that no such tool exists. The kit itself has had two small paid runs
+read. It is not proof that no such tool exists. The kit itself has had three small paid runs
 ([STATUS.md](STATUS.md#what-has-been-tested)); that is not a reliability record.
 
 How we know: a helper read each tool's own pages (docs, README, package pages) in November 2026, and a second helper

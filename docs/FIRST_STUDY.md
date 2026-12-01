@@ -391,8 +391,9 @@ python -m interplab.exp analyze studies/trace_demo/study.json
 
 The primary measure is the share of refuse prompts where `top` beats `random` in size (bar 0.75), and
 `common_refuse_neurons` lists the neurons that show up in the top list of the most refuse prompts. Add
-`"save_full": true` to keep every neuron's score as arrays. `trace` has not yet run on a rented GPU; treat its first
-paid run as a test.
+`"save_full": true` to keep every neuron's score as arrays. On real Qwen3-4B on a rented GPU (1 December 2026) this study
+met its bar, 4 of 4: zeroing the top 20 neurons moved the objective by 8.74 on average, random ones by 0.17. Four prompts
+are a lead, not a result; see [STATUS.md](STATUS.md#the-third-run-trace-on-a-real-model).
 
 ## What changes for a paid run (not run here)
 

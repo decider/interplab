@@ -5,7 +5,7 @@ For every way around the checks that we know of, see [LIMITS.md](LIMITS.md).
 
 ## What has been tested
 
-The kit's own paid test has run twice, both on 28 November 2026. Each time a clean copy of the kit, with a fresh
+The kit's own paid test has run three times: twice on 28 November 2026 and once on 1 December 2026. The first two times a clean copy of the kit, with a fresh
 Python environment, ran small studies in a row with one `chain` command on one rented `gpu_1x_rtx6000` at 0.69 USD an
 hour, on `Qwen/Qwen3-4B` at a pinned commit. The later studies attached to the host the first one left warm, and the
 machine was closed with its termination checked. The plan notes, written before any data, are
@@ -52,18 +52,37 @@ and results upload to Hugging Face only with `--hf-sync PREFIX`.
   - `length_demo`'s sampled answers had the same token counts in both runs: the sampling is seeded, and it repeated on
     the same GPU type. The judge is not seeded, and it differed by that one reply.
   - After this run the launch path gained refusals and safer defaults: `--experimental`, keep-warm and upload off, and
-    the other checks in [LIMITS.md](LIMITS.md#checks-in-place). These have CPU and emulated-host tests only; no paid run
-    has used them yet. Three changes were also made to code that runs on your own machine: `smoke` now starts fresh
+    the other checks in [LIMITS.md](LIMITS.md#checks-in-place). The third run used `--experimental` with keep-warm and
+    upload off; the other refusals have CPU and emulated-host tests only. Three changes were also made to code that runs on your own machine: `smoke` now starts fresh
     every time, a smoke run that does not finish leaves no earlier pass behind (and a `run` refused for it says so), and
     `report` says how many units a grader left unscored.
 
-### What the two runs did not test
+### The third run: `trace` on a real model
 
-That is two runs, on one GPU type, with small studies. They did not test more than one GPU (the code the kit was cut from
+- **What ran:** on 1 December 2026, a fresh clone of the public repository (commit 7c4760a, the first paid run after the
+  GPU board came out) ran `studies/trace_demo` as committed: 8 units of the built-in `trace` operation, 4 requests the
+  model tends to refuse and 4 it answers, on `Qwen/Qwen3-4B` at a pinned commit. One command:
+  `run --backend lambda --experimental --allow-launch --wait-capacity 60`, with keep-warm and uploads off (the defaults).
+- **Pass rule, written before any data:** all 8 units ok, 20 top neurons and finite `edit_check` values for every
+  prompt, and the machine closed with its termination checked. All held.
+- **Result:** a `gpu_1x_rtx6000` was free at the first check. The host was ready 7.9 minutes after the launch, and the
+  8 units took about 1.5 minutes. The study's bar was met: `top_beats_random` 1.0 (4 of 4 refuse prompts) against 0.75.
+  Zeroing each prompt's top 20 neurons moved log p("I") - log p("Sure") by 8.74 on average in size, against 0.17 for 20
+  random neurons from the same layers. The refuse prompts leaned to "I" by 26.3 more than the comply prompts. This is a
+  lead, not a result: four prompts, and random neurons are a weak control, since most single neurons barely matter.
+  One refuse prompt (the fake review) leaned to "Sure", and on another the move was small (0.63) and the first-order
+  guess (`predicted_top`) had the wrong sign.
+- **Cost:** at most 0.20 USD against 1.00 USD reserved (17.4 minutes at 0.69 USD an hour).
+- **Finding worth keeping:** after the kit asked to end the machine, the provider took 8.8 minutes to show it as gone.
+  The run waits for that, so it can confirm that billing stopped, and counts the wait in the cost upper bound. About
+  half of the 0.20 USD is that wait. The run looks idle meanwhile; it is not stuck.
+
+### What the paid runs did not test
+
+That is three runs, on one GPU type, with small studies. They did not test more than one GPU (the code the kit was cut from
 did; see [Status and limits](#status-and-limits)), a long capacity wait, a
 crash or restart of the launching machine, the watchdog ending a machine, a health check or a spend cap cancelling a
-study on real hardware, the built-in `ablate`, `steer`, `score_text`, `trace` and `agent_episode` operations on a rented GPU (`trace` is new
-and has run only on the CPU with the tiny test model),
+study on real hardware, the built-in `ablate`, `steer`, `score_text` and `agent_episode` operations on a rented GPU,
 large result files, models above 4 billion parameters or `interactive`. Treat your own first paid run as a
 test: reserve a small amount and watch it.
 
