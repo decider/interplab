@@ -38,12 +38,11 @@ Read this page before you add `--experimental`.
 - **Paid GPU routes are experimental.** Every command that can rent a paid GPU refuses unless you pass `--experimental`. The
   refusal is a prompt to read this page. It does not make a launch safe.
 
-## Closed in stage 1
+## Checks in place
 
-These were open before. Stage 1 of the release work closed them, with tests. The last four rows were closed after a
-later fresh review (30 November 2026), and tightened after a check of that work the same day:
+Each row is a gap the kit once had and the check that closes it now, with tests:
 
-| Was open | Now |
+| Gap | Check now |
 |---|---|
 | A paid launch needed only `--allow-launch`. | Every command that can rent a paid GPU (backend `lambda`) also needs `--experimental`. |
 | A finished study kept its GPU warm for 30 minutes, and idle time cost money. | Keep-warm is off. `--keep-warm MINUTES` turns it on. |
@@ -139,7 +138,7 @@ A report of one of these as still open is a bug; see [SECURITY.md](../SECURITY.m
 ### The instance limit
 
 24. **`max_gpu_instances` is a check on this machine, not at the provider.** `INTERPLAB_MAX_INSTANCES` overrides
-    `settings.json`, and `INTERPLAB_SETTINGS` can point to another settings file. Either way the value is capped at 16
+    `settings.json`, and `INTERPLAB_SETTINGS` can point to another settings file. Either way a value above 64 is refused
     (`interplab/common/settings.py`). The launch slot lock lives in this machine's temp folder (or where
     `INTERPLAB_CAPACITY_CACHE` points). So two machines, or two sessions with different `TMPDIR` values, can both
     launch from the same account list unless the GPU board is on (`launch_slot` in `interplab/core/launch.py`). Only
@@ -177,7 +176,7 @@ A report of one of these as still open is a bug; see [SECURITY.md](../SECURITY.m
 ### The key scan
 
 27. **The scan has a lint list's limits.** It looks at the job folder, the boot and run command text and uploaded files. It
-    finds the values of the listed variables (and, after stage 1, other secret-looking ones) when they are set in the
+    finds the values of the listed variables (and other secret-looking ones) when they are set in the
     launching process and at least 8 characters long, and common key shapes. A key in a `.env` file the scan does not read,
     in an odd shape, or shorter than 8 characters is not found. The lists live in a config file the user can edit.
 28. **The key and host-file checks read text, not running code.** The key scan searches bytes for values and shapes;

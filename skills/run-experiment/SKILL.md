@@ -6,10 +6,10 @@ description: Run one study end to end - design card, pre-register, prepare and s
 # Run an experiment
 
 Use this for any step that spends money on GPUs, judging or data generation. Re-analysis of existing outputs skips
-steps 3 to 6. The hard rules are in `AGENTS.md`; this skill is the order of work.
+steps 2 to 4. The hard rules are in `AGENTS.md`; this skill is the order of work.
 
 **Small pilot (about 10 USD or less)?** Write a [plan note](../../plans/PLAN_NOTE_TEMPLATE.md) before any data
-instead of steps 1 and 4. Validate, smoke, reserve, cap and settle still apply.
+instead of steps 1 and 3. Validate, smoke, reserve, cap and settle still apply.
 
 ## 1. Design card and pre-registration, before any spend
 
@@ -51,8 +51,8 @@ python -m interplab.exp cost     studies/<id>/study.json   # worst case against 
   and a paid GPU was once lost to that. Do not skip the pool-local pass: a run on a rented GPU refuses a receipt from
   `smoke --no-pool-local`.
 - `run` refuses without a passing smoke receipt that matches the spec and the code (`study.py`, op files). Changing either makes the old receipt stale.
-- Estimate cost from earlier receipts (`interplab/exp/costing.py` and a past `pool_receipt.json`). Setup takes
-  A boot took 6.8 to 17.4 minutes in measured runs (plan with 25) and setup 2 to 4 more (`interplab/exp/receipts.json`).
+- Estimate cost from earlier receipts (`interplab/exp/costing.py` and a past `pool_receipt.json`). A boot
+  took 6.8 to 17.4 minutes in measured runs (plan with 25), and setup 2 to 4 more (`interplab/exp/receipts.json`).
 - Review any helper's diff and rerun the smoke yourself.
 
 ## 3. Amend the plan before launch
@@ -67,7 +67,7 @@ Reserve the worst case under the study id ([budget-ledger](../budget-ledger/SKIL
 refuses to start without it (`--no-ledger` skips the check: never pass it on your own; the user's optional
 [launch gate](../../hooks/README.md) blocks it). With the user's words in this session, follow
 [launch-gpu-session](../launch-gpu-session/SKILL.md). `run` locks the spec on its first call: the question, primary
-measure, bar, stop rule, caps, arms, seeds, generation block and waves change after that only with `--amend` and the
+measure, bar, stop rule, caps, arms, seeds, generation block and waves change after that only with `--amend` and
 the user's words. The one exception is raising `max_minutes` once, by at most 25%.
 
 To run several studies one after another, use one command (each link is checked first; it stops at the

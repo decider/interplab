@@ -6,7 +6,7 @@ agent follows (the ledger is advisory). Many public tools do parts of this much 
 many clouds, tracking runs, and running model evaluations. No tool we read checks a study's design before spending,
 locks the pass bar and reserves the worst-case cost in a ledger, all together. That claim is limited to the pages we
 read. It is not proof that no such tool exists. The kit itself has had two small paid runs
-([the first](first_paid_run/README.md), [the second](second_paid_run/README.md)); that is not a reliability record.
+([STATUS.md](STATUS.md#what-has-been-tested)); that is not a reliability record.
 
 How we know: a helper read each tool's own pages (docs, README, package pages) in November 2026, and a second helper
 re-checked the claims. We ran none of these tools. "Not found" means "not in the pages read", not "does not exist".
@@ -44,7 +44,7 @@ Versions and dates below are from those pages and will age. Check the tool's own
 | Full autonomous idea-to-paper loops | Several agent research projects | A human approves each paid step; no paper writing |
 | Notarized timestamps for a plan | PRML and `falsify`, OSF, AsPredicted | A local hash in `lock.json`, no outside witness |
 | One request rejected before it is sent when its reserved cost would pass a budget | LiteLLM | A pool cap in the API caller (`Caller`), not a gateway |
-| A large user base, active maintenance, many integrations | All of the above | One person's tool, not maintained as a product. Two small paid runs of the kit itself (one GPU type, small studies); no license yet |
+| A large user base, active maintenance, many integrations | All of the above | One person's tool, not maintained as a product. Two small paid runs of the kit itself (one GPU type, small studies); MIT license |
 
 ## When to use something else instead
 
@@ -77,7 +77,6 @@ kit is not built as a set of plug-ins today. A user who wants one piece should c
 
 These come from the checked notes of a November 2026 survey: SkyPilot, dstack, ten GPU or queue tools (Modal,
 Runpod, Vast.ai, Ray, ClearML, submitit, Kueue and others), eight pipeline tools, seven tracking tools, nine
-evaluation tools, fifteen agent research projects, pre-registration, budget and sync tools, and the audience for a
-tool like this. The audience note estimated tens of serious users at first. Most pages were read through a text
-fetch. Some GitHub pages could not be opened, so activity was judged from package-release dates. Treat every "not
-found" as a lead to check.
+evaluation tools, fifteen agent research projects, and pre-registration, budget and sync tools. Most pages were read
+through a text fetch. Some GitHub pages could not be opened, so activity was judged from package-release dates. Treat
+every "not found" as a lead to check.

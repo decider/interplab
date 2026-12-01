@@ -1,5 +1,5 @@
-"""Stage 1 "cheap holes": the smoke receipt covers the study code, the ledger check covers every paid backend, the key
-scan catches secret-looking variables by name, and saved records carry a format version."""
+"""Small checks: the smoke receipt covers the study code, the ledger check covers every paid backend, the key scan
+catches secret-looking variables by name, and saved records carry a format version."""
 import json
 
 import pytest

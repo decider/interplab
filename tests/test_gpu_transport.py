@@ -174,11 +174,11 @@ def test_reattach_after_restart_opens_no_new_host(tmp_path):
 
 def test_killed_host_is_lost_and_a_new_one_opens(tmp_path):
     be = RecBackend(cfg(), [], str(tmp_path / "s"))
-    h = _host(tmp_path, be, closed="recover", extra=dict(tag=1))
+    h = _host(tmp_path, be, extra=dict(tag=1))
     h.open()
     first = h.run_id
     be.HOSTS[first].kill()
-    h2 = _host(tmp_path, be, closed="recover", extra=dict(tag=1))
+    h2 = _host(tmp_path, be, extra=dict(tag=1))
     h2.open()
     st = h2.state()
     assert h2.run_id != first and st["lost"][0]["run_id"] == first and st["lost"][0]["receipt"]["cost_usd"] == 0.01
@@ -197,31 +197,23 @@ def test_deadline_gives_up_and_records_the_session_as_lost(tmp_path):
     assert [e[0] for e in be.events] == ["open", "close"]       # the instance was closed, not left running
 
 
-def test_time_left_and_heartbeat(tmp_path):
+def test_time_left(tmp_path):
     h = _host(tmp_path, None, max_minutes=60, now=lambda: 1000.0)
     assert h.time_left() == 3600
     h.put(dict(opened_at=1000.0, run_id="r", status="open"))
-    assert h.time_left() == 3600 - 60 and h.heartbeat() == dict(run_id="r", status="open", alive=False,
-                                                                 time_left_s=3540.0)
+    assert h.time_left() == 3600 - 60
 
 
-def test_end_kind_tells_idle_stop_deadline_and_loss_apart():
-    st = dict(opened_at=1000.0)
-    assert GT.end_kind(st, [], 60, now=lambda: 1500.0) == "idle_stop"
-    assert GT.end_kind(st, [], 60, now=lambda: 1000.0 + 3600 - 30) == "deadline"
-    assert GT.end_kind(st, [("b", {})], 60, now=lambda: 1500.0) == "lost_with_work"
-
-
-def test_idle_stopped_host_is_replaced_and_settled(tmp_path):
+def test_closed_host_is_replaced_by_a_new_one(tmp_path):
     be = RecBackend(cfg(), [], str(tmp_path / "s"))
-    h = _host(tmp_path, be, closed="settle", stages=False)
+    h = _host(tmp_path, be, stages=False)
     h.open()
     first = h.run_id
     h.close()
-    h2 = _host(tmp_path, be, closed="settle", stages=False)
+    h2 = _host(tmp_path, be, stages=False)
     h2.open()
     st = h2.state()
-    assert "stages" not in st and st["lost"] == [dict(run_id=first, receipt=st["lost"][0]["receipt"])]
+    assert h2.run_id != first and "stages" not in st and st["lost"] == [] and len(be.opened) == 2
     h2.close()
 
 

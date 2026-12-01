@@ -26,8 +26,7 @@ What :class:`HostSession` guarantees, for every caller:
   (the user's limit on GPU instances on the account), before anything is recorded.
 - **Deadline.** ``wait_reachable`` gives up at opened_at + max_minutes - margin; ``time_left`` gives the same bound.
   The host's own deadline and the watchdog end the instance regardless.
-- **Idle stop.** The host stops itself after ``job.idle_minutes`` with no new orders file; ``end_kind`` tells an idle
-  stop or a deadline from a loss with work pending.
+- **Idle stop.** The host stops itself after ``job.idle_minutes`` with no new orders file.
 - **Close.** A stop file, then ``backend.close`` waits for the termination check. Never raises: a failure leaves the
   session open in its state for a restart to attach, and the watchdog's deadline ends it otherwise.
 """
@@ -41,7 +40,6 @@ from interplab.common import io as cio
 from interplab.common import settings
 
 MAX_INSTANCES = settings.max_gpu_instances()   # the user's limit on GPU instances at once, every session counted
-LAMBDA_BACKENDS = ("lambda",)
 
 
 # ------------------------------------------------------------------------------------------------ instance limit
@@ -116,37 +114,6 @@ def host_files():
     """The host's job files (``interplab/host/*.py``)."""
     from interplab.infra.backends import host_files as files
     return files()
-
-
-SHARED_HOST_HELP = ("attach to the shared GPU host recorded in DIR (python -m interplab.infra.shared_host start) instead "
-                    "of launching one; the study runs in its own slot and detaches at the end without closing the host")
-
-
-def add_shared_host_arg(ap):
-    """The opt-in ``--shared-host DIR`` flag of a driver (default None: one host of its own, as before)."""
-    ap.add_argument("--shared-host", default=None, metavar="DIR", help=SHARED_HOST_HELP)
-    return ap
-
-
-MAX_GPUS_HELP = ("most GPUs this step may rent at once (default 1: one session, exactly as before). More than 1 needs "
-                 "a step that splits its work into units: see interplab/infra/gpu_pool.py")
-
-
-def add_max_gpus_arg(ap):
-    """The ``--max-gpus N`` flag of a driver (default 1: today's single session, nothing else changes)."""
-    ap.add_argument("--max-gpus", type=int, default=1, metavar="N", help=MAX_GPUS_HELP)
-    return ap
-
-
-def check_max_gpus(max_gpus, units=None):
-    """1 (the default) with no unit list is today's single session. A step with a unit list may run it on 1..N GPUs
-    through ``gpu_pool.Pool``; a step without one cannot use more than one GPU, and says so instead of ignoring it."""
-    if int(max_gpus) < 1:
-        raise SystemExit("--max-gpus must be at least 1")
-    if int(max_gpus) > 1 and not units:
-        raise SystemExit(f"--max-gpus {max_gpus}: this step sends one order, not a list of units, so it can use one "
-                         "GPU only (a step needs a unit list and a gpu_pool adapter first)")
-    return int(max_gpus)
 
 
 def study_name(root):
@@ -243,36 +210,22 @@ def main_result(hs, order):
         return json.load(f)
 
 
-def end_kind(st, pending, max_minutes, now=time.time, slack_s=60):
-    """Why a recorded host ended: ``lost_with_work`` (orders were pending: counts toward a loss stop rule),
-    ``deadline`` (within ``slack_s`` of opened_at + max_minutes) or ``idle_stop`` (the host's own idle stop)."""
-    if pending:
-        return "lost_with_work"
-    opened = float(st.get("opened_at") or 0)
-    if opened and now() >= opened + float(max_minutes) * 60 - slack_s:
-        return "deadline"
-    return "idle_stop"
-
-
 # ------------------------------------------------------------------------------------------------ the session
 class HostSession:
     """One long-lived host session recorded in ``st_path``.
 
-    ``closed``: what a state found ``closed`` means at the next ``open``:
-      - ``"recover"``: it was closed before its phase finished, so it moves to ``lost`` with its stages;
-      - ``"fresh"``: it is finished; a new session starts, carrying ``lost`` over;
-      - ``"settle"`` (text generation): as ``fresh``, and the closed session's receipt is appended to ``lost``.
+    A state found ``closed`` at the next ``open`` is finished: a new session starts, carrying ``lost`` over.
     ``now``/``sleep`` drive the reachability wait (tests replace them); ``clock`` stamps the records. ``margin_s`` is the job's deadline margin and ``chunk_mb`` the
     upload chunk (both from the config when None). ``extra`` adds fields to the
     record written before launch; ``stages=False`` keeps no per-stage orders map.
     """
 
-    def __init__(self, st_path, hs_dir, backend, cfg, max_minutes, *, margin_s=None, chunk_mb=None, closed="fresh",
+    def __init__(self, st_path, hs_dir, backend, cfg, max_minutes, *, margin_s=None, chunk_mb=None,
                  label="", log=print, now=time.time, sleep=time.sleep, clock=None, poll_s=10,
                  extra=None, stages=True, instance_count=None, instance_limit=MAX_INSTANCES):
         self.st_path, self.hs_dir, self.backend, self.cfg = st_path, hs_dir, backend, cfg
         self.max_minutes, self._margin_s, self._chunk_mb = float(max_minutes), margin_s, chunk_mb
-        self.closed, self.label, self.log = closed, label, log
+        self.label, self.log = label, log
         self.now, self.sleep, self.poll_s = now, sleep, poll_s
         self.clock = clock or now
         self.extra, self.stages = dict(extra or {}), stages
@@ -307,15 +260,7 @@ class HostSession:
     def _carry_closed(self, st):
         if st.get("status") != "closed":
             return st
-        if self.closed == "recover":
-            st.setdefault("lost", []).append(self._lost_entry(st, st.get("receipt"), closed_early=True))
-            st.update(info=None, status="lost", **({"stages": {}} if self.stages else {}))
-            self._say("was closed before its phase finished; a new one reruns its stages")
-            return st
-        lost = list(st.get("lost", []))
-        if self.closed == "settle":
-            lost.append(dict(run_id=st.get("run_id"), receipt=st.get("receipt")))
-        return dict(lost=lost)
+        return dict(lost=list(st.get("lost", [])))
 
     def open(self):
         """Attach to the recorded session, or launch one (recorded first); wait until the host answers; return
@@ -350,7 +295,7 @@ class HostSession:
         return session, self.hs
 
     def _launch(self, st):
-        if getattr(self.backend, "name", None) in LAMBDA_BACKENDS or self.instance_count is not None:
+        if getattr(self.backend, "name", None) == "lambda" or self.instance_count is not None:
             check_instance_limit(self.instance_count or live_instance_count, self.instance_limit, sleep=self.sleep,
                                  log=self._say)
         from interplab.host.nm_ids import new_run_id
@@ -391,7 +336,7 @@ class HostSession:
             n += 1
             self.sleep(self.poll_s)
 
-    # -- heartbeat
+    # -- time left
     def time_left(self):
         """Seconds until the session's deadline, less the margin (a conservative bound for planning)."""
         st = self.state()
@@ -401,10 +346,6 @@ class HostSession:
 
     def alive(self):
         return self.session is not None and self.session.alive()
-
-    def heartbeat(self):
-        st = self.state()
-        return dict(run_id=st.get("run_id"), status=st.get("status"), alive=self.alive(), time_left_s=self.time_left())
 
     # -- close
     def close(self, session=None, hs=None):

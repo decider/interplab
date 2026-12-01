@@ -188,11 +188,6 @@ def warn_unknown_cost(path, why):
     return msg
 
 
-def unknown_cost(info):
-    """True when a backend close() result carries no usable cost (unknown, never 0)."""
-    return bool(info) and (bool(info.get("cost_unknown")) or ("cost_usd" in info and info["cost_usd"] is None))
-
-
 class LambdaWaitBackend:
     """The LambdaBackend, launched with ``--wait-capacity`` (a paid launch always waits for capacity) and
     watched by the cost-cap controller (``interplab.infra.attach_controller --max-usd``) at

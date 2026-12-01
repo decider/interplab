@@ -1,6 +1,4 @@
-# This workflow is NOT active inside the repository this folder currently lives in: GitHub only reads workflows from
-# the top-level .github/ folder of a repository. It starts working when the kit becomes its own repository, with this
-# file at .github/workflows/tests.yml at the root. It spends no money and needs no secret.
+# Runs the test suite on the CPU with the tiny test model. It spends no money and needs no secret.
 name: tests
 
 on:

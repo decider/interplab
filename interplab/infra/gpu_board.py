@@ -25,9 +25,9 @@ restart is needed)::
 Under ``INTERPLAB_TEST=1`` the board stays off unless ``INTERPLAB_GPU_BOARD`` names one, so a test never reaches origin.
 
 Count rule before a launch: live Lambda instances (the real source, ``gpu_transport.live_instance_count``) plus the
-board's unexpired "launching" claims that are not yet on Lambda. The launch is refused if that would pass 6. The count
-and the claim are one step: the claim is pushed on top of the exact board state it counted, so two sessions racing
-for the 6th slot cannot both win (the second push is refused, re-reads the board and sees the first claim).
+board's unexpired "launching" claims that are not yet on Lambda. The launch is refused if that would pass the user's
+limit (``max_gpu_instances``). The count and the claim are one step: the claim is pushed on top of the exact board
+state it counted, so two sessions racing for the last slot cannot both win (the second push is refused, re-reads the board and sees the first claim).
 
   python -m interplab.infra.gpu_board status | claim | release | offer | take | serve | receipt   (``--help`` on each)
 
@@ -540,7 +540,7 @@ def _board(a):
         raise SystemExit("--no-board: the board is off for this command")
     b = from_env()
     if b is None:
-        raise SystemExit(f"{ENV_BOARD} is not set (a git URL, a path, or 'origin') and {ENV_SESSION} (a short slug)")
+        raise SystemExit(f"{ENV_BOARD} is not set or is off (set it to a git URL, a path, or 'origin')")
     return b
 
 
@@ -553,7 +553,7 @@ def main(argv=None):
     s = sub.add_parser("status", help="live instances, claims, instances and offers on the board")
     s.add_argument("--json", action="store_true")
     s.add_argument("--no-lambda", action="store_true", help="do not read Lambda (no key needed)")
-    c = sub.add_parser("claim", help="claim one launch slot (refused when 6 would be passed)")
+    c = sub.add_parser("claim", help="claim one launch slot (refused when max_gpu_instances would be passed)")
     c.add_argument("--step", required=True)
     c.add_argument("--gpu-type")
     c.add_argument("--ttl-s", type=float, default=CLAIM_TTL_S)

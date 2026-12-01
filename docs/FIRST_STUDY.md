@@ -274,7 +274,7 @@ studies/surprisal_demo/study.json: 0 error(s), 0 warning(s)
 
 The smoke runs the op twice: in process on the tiny model, then through the real host code. On the tiny random model the
 full run says nothing about language (we saw `auc_shuffled_higher` 0.49, bar not met, in 8 units and under 30 seconds).
-Both paid runs on a real model gave 0.9988 ([the first record](first_paid_run/README.md)). Use this folder as the template for
+Both paid runs on a real model gave 0.9988 ([STATUS.md](STATUS.md#what-has-been-tested)). Use this folder as the template for
 an op of your own.
 
 ## 11. A sampled and judged study
@@ -328,8 +328,8 @@ Before anything runs, every link is checked (design rules, smoke receipt, and fo
 reservation), so one refusal stops the whole chain with no spend. On a rented GPU, each link boots its own GPU unless you pass `--keep-warm N`; with it, the next link attaches to the
 warm host of the one before, so the chain pays for one boot, and the chain closes the host at the end (`--leave-warm` keeps
 it). The record is `<raw root>/chains/chain_<time>.json`. The kit's own paid tests ran exactly this way: the two
-studies of sections 10 and 11 on one GPU for 0.2224 USD ([first_paid_run](first_paid_run/README.md)), then the same
-two and the demo study for 0.2317 USD ([second_paid_run](second_paid_run/README.md)).
+studies of sections 10 and 11 on one GPU for 0.2224 USD, then the same two and the demo study for 0.2317 USD
+([STATUS.md](STATUS.md#what-has-been-tested)).
 
 ## 13. A study that is not about neurons
 

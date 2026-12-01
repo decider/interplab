@@ -1,7 +1,11 @@
 # Plan note: the paid run repeated on the final code (pilot, under 10 USD)
 
+*This is the historical record of the second of the kit's own two paid test runs, kept as an example of a plan note.*
+
 *Written on 28 November 2026, before this run's data existed. The first run's note is
-[first_paid_run.md](first_paid_run.md). What happened is in [docs/second_paid_run/](../docs/second_paid_run/README.md).*
+[first_paid_run.md](first_paid_run.md). What happened is in [docs/STATUS.md](../docs/STATUS.md#the-second-run). The
+commands are the ones typed then: today every paid command also needs `--experimental`, a chain shares one warm
+host only with `--keep-warm N`, and results upload to Hugging Face only with `--hf-sync PREFIX`.*
 
 **Why a second run.** The first paid run tested an earlier state of the code. After it, an audit of the kit's money
 and safety claims changed code on the launch path: the launchers' key check, the machine-type check, the upload

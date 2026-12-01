@@ -107,11 +107,3 @@ def read_json(path, default=None, *, missing_ok=False):
         raise FileNotFoundError(path)
     with open(path) as f:
         return json.load(f)
-    absolute = os.path.isabs(path)
-    rel = os.path.relpath(path, REPO).replace(os.sep, "/") if absolute else os.path.normpath(path).replace(os.sep, "/")
-    moved = read_json(MOVED_JSON, {})
-    for old in sorted(moved, key=len, reverse=True):
-        if rel == old or rel.startswith(old + "/"):
-            new = moved[old] + rel[len(old):]
-            return os.path.join(REPO, new) if absolute else new
-    return path

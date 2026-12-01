@@ -4,9 +4,6 @@
 otherwise), in eval mode, with every parameter `requires_grad=False`, SDPA attention by default and eager on request, sizes read from `model.config`
  and the model key. It never sends a token: repos must be public and ungated (no credentials on GPU
 hosts), so `token=False` is passed to every download.
-
-Generation: Qwen3 checkpoints ship `do_sample: true, temperature 0.6, top_k 20, top_p 0.95`
-in `generation_config.json`. `greedy_kwargs()` overrides all of them; `generation_record()` is what goes into `runs`.
 """
 import importlib
 import re
@@ -32,12 +29,6 @@ class Loaded:
         self.dtype, self.attn = dtype, attn
         self.model_key = nm_ids.model_key(repo, revision)
         self.n_layers, self.n_neurons = sizes(model)
-
-    def record(self):
-        """The `runs` fields this load fixes."""
-        return {"model_id": self.repo, "revision": self.revision, "model_key": self.model_key,
-                "tokenizer_revision": self.tokenizer_revision, "dtype": self.dtype, "attn_implementation": self.attn,
-                "n_layers": self.n_layers, "n_neurons": self.n_neurons, **versions()}
 
 
 def sizes(model):
@@ -75,10 +66,6 @@ def load(repo, revision, dtype="bfloat16", attn="sdpa", device="cpu", tokenizer_
     return Loaded(model, tok, repo, revision, tokenizer_revision, dtype, attn)
 
 
-def dtype_name(model):
-    return str(next(model.parameters()).dtype).replace("torch.", "")
-
-
 def versions():
     tr = importlib.import_module("transformers")
     return {"torch": torch.__version__.split("+")[0], "transformers": tr.__version__}
@@ -91,28 +78,3 @@ def check_pins(torch_pin, transformers_pin):
     if bad:
         raise RuntimeError(f"package versions differ from the pin: {bad}")
     return v
-
-
-def greedy_kwargs(model, max_new_tokens):
-    """Explicit greedy settings for `generate()` that override the checkpoint's sampling defaults."""
-    tr = importlib.import_module("transformers")
-    gc = tr.GenerationConfig(do_sample=False, num_beams=1, max_new_tokens=int(max_new_tokens), temperature=1.0,
-                             top_p=1.0, repetition_penalty=1.0,
-                             eos_token_id=model.generation_config.eos_token_id,
-                             pad_token_id=model.generation_config.pad_token_id
-                             if model.generation_config.pad_token_id is not None
-                             else model.generation_config.eos_token_id)
-    return {"generation_config": gc}
-
-
-def generation_record(kwargs):
-    """JSON form of the generate() arguments, for `runs.generation`."""
-    out = {}
-    for k, v in kwargs.items():
-        if hasattr(v, "to_dict"):
-            d = v.to_dict()
-            out[k] = {f: d.get(f) for f in ("do_sample", "num_beams", "max_new_tokens", "temperature", "top_k",
-                                            "top_p", "repetition_penalty", "eos_token_id", "pad_token_id")}
-        else:
-            out[k] = v
-    return out

@@ -13,7 +13,7 @@ each result into the study's raw store as it lands; ``close()`` ends the backend
   next study and records it in the warm registry (``warm.py``). A study-level failure (a failed unit, a health cancel, an
   exception in the study's code, Ctrl-C) leaves it up too, as ``warm.classify_end`` decides; a cost cap, a deadline, a
   host failure, ``--no-keep-warm`` or ``release`` closes it at once.
-  This is the default for ``--backend lambda`` with one GPU. ``WarmAttach``: a study that joined a registered host.
+  Off unless ``run --keep-warm MINUTES`` is given (one GPU only). ``WarmAttach``: a study that joined a registered host.
 - ``ApiCompute``: ops with ``gpu=False`` (``echo``, ``api_agent_episode``) on this machine, direct API calls only.
 """
 from __future__ import annotations
@@ -94,11 +94,11 @@ class WarmHost:
     failure, ``release``). The host is started lazily, when the first unit goes out, never before the run's gates pass."""
     DOC = "WARM.json"
 
-    def __init__(self, dir, kind, cfg, kw, minutes, *, allow_launch=False, wait_capacity=0.0, files=None, log=print,
+    def __init__(self, dir, kind, cfg, kw, minutes, *, allow_launch=False, wait_capacity=0.0, log=print,
                  host_factory=None, now=time.time, registry=None):
         self.registry = registry
         self.dir, self.kind, self.cfg, self.kw, self.minutes = os.path.abspath(dir), kind, cfg, dict(kw), float(minutes)
-        self.allow_launch, self.wait_capacity, self.files, self.log, self.now = allow_launch, wait_capacity, files, log, now
+        self.allow_launch, self.wait_capacity, self.log, self.now = allow_launch, wait_capacity, log, now
         from interplab.infra import shared_host as SH
         self.host = (host_factory or SH.SharedHost)(self.dir, log=log)
 
@@ -107,8 +107,7 @@ class WarmHost:
         if self.host.is_open() and self.host.alive():
             return self.host
         self.host.start(self.kind, self.cfg, self.kw["max_minutes"], self.kw["max_usd"], self.kw["hourly_usd"],
-                        idle_minutes=self.minutes, allow_launch=self.allow_launch, wait_capacity=self.wait_capacity,
-                        files=self.files)
+                        idle_minutes=self.minutes, allow_launch=self.allow_launch, wait_capacity=self.wait_capacity)
         return self.host
 
     def _idle_cap_s(self):
@@ -205,7 +204,7 @@ class WarmAttach(WarmHost):
     def __init__(self, dir, kind, minutes, *, log=print, host_factory=None, now=time.time, registry=None):
         self.registry = registry
         self.dir, self.kind, self.minutes, self.log, self.now = os.path.abspath(dir), kind, float(minutes), log, now
-        self.allow_launch, self.wait_capacity, self.files, self.cfg, self.kw = False, 0.0, None, None, {}
+        self.allow_launch, self.wait_capacity, self.cfg, self.kw = False, 0.0, None, {}
         from interplab.infra import shared_host as SH
         self.host = (host_factory or SH.SharedHost)(self.dir, log=log)
 
@@ -343,9 +342,8 @@ def host_roundtrip(res):
 class LocalCompute:
     name = "local"
 
-    def __init__(self, cfg=None, api=None, out_dir=None, model=None, tok=None, op_files=()):
+    def __init__(self, cfg=None, api=None, op_files=()):
         self.cfg, self.api = cfg, api or ApiCompute()
-        self.out_dir, self.model, self.tok = out_dir, model, tok
         self.op_files = [os.path.abspath(p) for p in op_files or ()]
         self._ctx = None
         self.n_done = 0
@@ -357,7 +355,7 @@ class LocalCompute:
                                             "exp.op_modules": [O.module_name(p) for p in self.op_files]})
             # the study's own ops, from its files (on a GPU host they sit flat in the job folder and load by name)
             _host().load_plugins([O.module_name(p) for p in self.op_files], {O.module_name(p): p for p in self.op_files})
-            self._ctx = StandInCtx(cfg, self.out_dir or raw.path("local_host"), model=self.model, tok=self.tok)
+            self._ctx = StandInCtx(cfg, raw.path("local_host"))
             self._ctx.begin(dict(kind=O.ORDER_KIND, order_id="0000-1"))   # a valid order id, so ctx.write works locally
             from interplab.host import nm_hooks   # the host imports it by bare name from the job dir
             self._ctx._hooks = nm_hooks.NeuronHooks(self._ctx.model, self._ctx.model_key)
@@ -387,18 +385,18 @@ class LocalCompute:
 
 
 # ------------------------------------------------------------------------------------------------ pool
-def job_files(op_files=(), files=None):
-    """The files a study's job ships to the GPU host: the kit's host files (or ``files``) plus the study's own op files."""
+def job_files(op_files=()):
+    """The files a study's job ships to the GPU host: the kit's host files plus the study's own op files."""
     from interplab.infra import backends
-    return list(files or backends.host_files()) + [os.path.abspath(p) for p in op_files or ()]
+    return list(backends.host_files()) + [os.path.abspath(p) for p in op_files or ()]
 
 
 class ExpAdapter(PoolAdapter):
     """The pool adapter of every interplab/exp study: one order kind, ``exp_ops``, whatever the ops."""
     kind = O.ORDER_KIND
 
-    def __init__(self, cfg, files=None, before_order=None, op_files=()):
-        self._cfg, self._files, self._before, self._op_files = cfg, files, before_order, list(op_files or ())
+    def __init__(self, cfg, before_order=None, op_files=()):
+        self._cfg, self._before, self._op_files = cfg, before_order, list(op_files or ())
 
     def cfg(self):
         return self._cfg
@@ -409,7 +407,7 @@ class ExpAdapter(PoolAdapter):
             self._before(hs, units)
 
     def host_files(self):
-        return job_files(self._op_files, self._files)
+        return job_files(self._op_files)
 
     def unit_minutes(self, unit):
         if unit.get("minutes") is not None:
@@ -431,12 +429,12 @@ class PoolCompute:
     doc). ``pool_kw``: the Pool's keyword arguments (max_gpus, max_usd, max_minutes, hourly_usd and the timings)."""
     name = "pool"
 
-    def __init__(self, cfg, backend_factory, pool_kw, api=None, files=None, poll_s=0.05, log=print, warm=None, before_order=None,
+    def __init__(self, cfg, backend_factory, pool_kw, api=None, poll_s=0.05, log=print, warm=None, before_order=None,
                  op_files=()):
         self.before_order, self.op_files = before_order, list(op_files or ())
         self.warm, self.raw_root = warm, None      # a ``WarmHost`` under ``--keep-warm``
         self.cfg, self.factory, self.kw = cfg, backend_factory, dict(pool_kw)
-        self.api, self.files, self.poll_s, self.log = api or ApiCompute(), files, float(poll_s), log
+        self.api, self.poll_s, self.log = api or ApiCompute(), float(poll_s), log
         self.pool = self.thread = None
         self.out = {}
         self.skipped = {}                          # unit id -> why: left out by the study, dropped from the pool queue
@@ -455,7 +453,7 @@ class PoolCompute:
             self.warm.ensure_started()      # the shared host this study and the next ones use; boots here, once
         kw = dict(self.kw)
         kw.setdefault("log", self.log)
-        self.pool = GP.Pool(raw.root, ExpAdapter(self.cfg, self.files, self.before_order, self.op_files), self.factory,
+        self.pool = GP.Pool(raw.root, ExpAdapter(self.cfg, self.before_order, self.op_files), self.factory,
                             hold=True, **kw)
 
         def go():

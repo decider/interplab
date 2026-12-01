@@ -1,7 +1,7 @@
-"""Keep-warm by default: the default rule, the registry of live warm hosts, and ``warm status``.
+"""Keep-warm (off unless ``run --keep-warm MINUTES``): the rule, the registry of live warm hosts, and ``warm status``.
 
-A study on ``--backend lambda`` with one GPU leaves its host up idle after a normal end (``compute.WarmHost``). This
-module records each such host in one file (``runs/exp/WARM_REGISTRY.json``, or ``$INTERPLAB_EXP_WARM_REGISTRY``), so the
+With ``--keep-warm``, a study on ``--backend lambda`` with one GPU leaves its host up idle after a normal end
+(``compute.WarmHost``). This module records each such host in one file (``runs/exp/WARM_REGISTRY.json``, or ``$INTERPLAB_EXP_WARM_REGISTRY``), so the
 next ``run`` can find it and attach, and ``warm status`` / ``warm release`` can list and close it. An entry is written
 when a host is left up, and removed by ``release``, by a close, or when the host is found gone. The host's own idle stop
 and deadline stay the real limits; the registry only remembers where the host is.

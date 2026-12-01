@@ -113,13 +113,14 @@ def test_the_command_line_passes_and_prints_the_next_commands(tmp_path, capsys):
 
 def test_the_allow_list_is_narrow(tmp_path):
     ok = {"interplab/common/llm.py": "HAIKU = " + "'claude-" + "haiku-5-5'\n",         # the price table
-          "docs/first_paid_run/README.md": "model " + "claude-" + "haiku-5-5\n",
-          "notes.md": "the placeholder " + EF.AUTHOR_EMAIL + "\n"}
+          "studies/length_demo/study.json": '{"judge": "' + "claude-" + 'haiku-5-5"}\n',  # the demo's judge
+          "notes.md": "the placeholder " + EF.AUTHOR_EMAIL + "\n",
+          "docs/deep/notes.md": "the placeholder " + EF.AUTHOR_EMAIL + "\n"}  # a glob entry: "*" crosses "/"
     src = make_source(tmp_path / "src", extra=ok)
     EF.export(src, "HEAD", tmp_path / "out")
-    # The same model name elsewhere, an email in a record folder, and another address on an allowed path all refuse.
+    # The same model name elsewhere, an email in a file that may name a model, and another address all refuse.
     for rel, text, rule in (("interplab/other.py", "m = " + "claude-" + "haiku-5-5\n", "model_name"),
-                            ("docs/first_paid_run/e.md", "x" + "@example.invalid\n", "email"),
+                            ("studies/length_demo/study.json", "x" + "@example.invalid\n", "email"),
                             ("notes.md", "other" + "@example.invalid\n", "email")):
         s = make_source(tmp_path / ("s" + rel.replace("/", "_")), extra={rel: text})
         with pytest.raises(EF.Refusal, match=rule):

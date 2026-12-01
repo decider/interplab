@@ -117,7 +117,7 @@ receipt. The rule: the study that started the machine carries its boot, idle and
 block with the exact `ledger settle` line for each study. `warm release` prints the host's bill, and a study's `report`
 adds a line when that study started the machine. In the kit's first paid test, 0.1554 of the 0.2185 USD machine bill was
 boot, idle and close time, and no study's receipt held it
-([docs/first_paid_run/LEDGER.md](first_paid_run/LEDGER.md)).
+([docs/STATUS.md](STATUS.md#what-has-been-tested)).
 
 **A receipt is an upper bound.** A GPU receipt's `cost_upper_bound_usd` is computed from minutes (from the launch request
 until the instance was seen gone) and the hourly price. The provider's invoice is the final word on cost. Settle from the

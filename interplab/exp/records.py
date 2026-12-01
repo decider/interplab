@@ -8,12 +8,12 @@
 
 Record folder (git, small): ``studies/<id>/`` holds study.json, study.py, smoke_receipt.json,
 lock.json, receipts/ (cost lines), results/analysis.json (the confirmatory result), explore/ (exploratory outputs,
-kept apart), RESULTS.md and raw.json (where the raw store lives on HF).
+kept apart), RESULTS.md and an optional raw.json (``{"local": path}`` moves the raw store).
 
 Raw store (``runs/exp/<id>/``, ignored by git, uploaded to the private HF dataset): waves/wave_NNN.jsonl (each wave's
 units, written and hashed before they are sent), results/<unit_id>/<part>.json|.npz, scores/<evaluator>.jsonl,
 progress.json, status.json, events.jsonl, and hf_sync.json (what ``run --hf-sync`` uploaded; a captured npz that
-``--hf-evict`` deleted is fetched back from HF by ``RawStore.capture``).
+``run --hf-sync`` evicted (unless ``--keep-local``) is fetched back from HF by ``RawStore.capture``).
 """
 from __future__ import annotations
 
@@ -156,7 +156,7 @@ class RawStore:
     log = staticmethod(print)
 
     def capture(self, uid, budget_mb=None):
-        """One unit's arrays. A local npz is read as is (no network). A file ``--hf-evict`` deleted is fetched into the
+        """One unit's arrays. A local npz is read as is (no network). A file ``--hf-sync`` evicted is fetched into the
         bounded cache (``hf_sync.fetch_cached``, sha256 checked), read, and dropped once the cache is over its bound, so
         a loop over every capture never refills the disk."""
         rel = f"results/{uid}/{part_for(uid)}.npz"
@@ -259,9 +259,6 @@ class StudyData:
 
     def scores(self, name):
         return {k: v.get("value") for k, v in self.raw.scores(name).items()}
-
-    def score_rows(self, name):
-        return self.raw.scores(name)
 
     def analysis(self):
         return self.record.analysis()

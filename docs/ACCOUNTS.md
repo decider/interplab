@@ -91,7 +91,7 @@ provider's page for the key. Capacity is read at launch time, and `--wait-capaci
 
 **How many instances at once**
 
-The limit is yours: `max_gpu_instances` in `settings.json` (default 2, allowed 1 to 16), or `INTERPLAB_MAX_INSTANCES`, which wins.
+The limit is yours: `max_gpu_instances` in `settings.json` (default 2, allowed 1 to 64), or `INTERPLAB_MAX_INSTANCES`, which wins.
 The agent also records it in `plans/PROJECT_SETTINGS.md` in the first session. A spec's `hardware.max_gpus` must be at least
 1 and at most that limit. The pool runs as many single-GPU workers as the spec's `hardware.max_gpus` says (`--max-gpus`
 overrides it), never more than the limit.

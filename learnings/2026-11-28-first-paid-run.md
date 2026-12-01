@@ -7,7 +7,7 @@ verdict: positive
 tags: [pilot, pipeline, known-answer, example]
 cost_usd: 0.2224
 links:
-  - ../docs/first_paid_run/README.md
+  - ../docs/STATUS.md
   - ../plans/first_paid_run.md
 ---
 # first-paid-run: the kit's own end-to-end test passed
@@ -27,4 +27,4 @@ links:
   have reused a test run's results, and settling showed that 0.1554 of the 0.2185 USD machine bill was boot, idle and
   close time that no study's receipt held. For small studies the fixed time is most of the cost.
 - **Cost:** 0.2224 of 4.05 reserved (cap 10).
-- **Links:** [the run's record](../docs/first_paid_run/README.md), [plan note](../plans/first_paid_run.md).
+- **Links:** [the run's record](../docs/STATUS.md#the-first-run), [plan note](../plans/first_paid_run.md).

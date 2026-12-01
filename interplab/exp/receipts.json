@@ -24,14 +24,14 @@
   "boot_small_model": {
    "expected": 6.8,
    "slow": 25.0,
-   "source": "the kit's own first paid run (docs/first_paid_run): 6.8 min from the launch request to a gpu_1x_rtx6000 host answering, with an 8 GB model to download; one measurement, so plan with the 25-minute allowance"
+   "source": "the kit's own first paid run (docs/STATUS.md): 6.8 min from the launch request to a gpu_1x_rtx6000 host answering, with an 8 GB model to download; one measurement, so plan with the 25-minute allowance"
   }
  },
  "rates_tok_s": {
   "hf_generate_4b_one_at_a_time": {
    "expected": 19.7,
    "slow": 16.8,
-   "source": "the kit's own first paid run (docs/first_paid_run): 48 replies and 4,773 tokens from Qwen3-4B on a gpu_1x_rtx6000, one prompt at a time with the built-in generate operation: 19.7 tok/s inside the operation, 16.8 tok/s over the whole slot; one run"
+   "source": "the kit's own first paid run (docs/STATUS.md): 48 replies and 4,773 tokens from Qwen3-4B on a gpu_1x_rtx6000, one prompt at a time with the built-in generate operation: 19.7 tok/s inside the operation, 16.8 tok/s over the whole slot; one run"
   }
  },
  "hourly_usd": {

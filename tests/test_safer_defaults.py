@@ -1,4 +1,4 @@
-"""Safer defaults of stage 1: paid routes need ``--experimental`` (checked first, before any ledger read or network
+"""Safer defaults: paid routes need ``--experimental`` (checked first, before any ledger read or network
 call), interactive mode never starts a paid run, a study with data but no lock does not launch, and every amendment
 of a locked plan is printed at the top of the report. (Keep-warm and HF upload off by default are tested in
 test_exp_warm_default.py and test_exp_hf_sync_warm.py.)"""

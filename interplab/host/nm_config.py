@@ -133,18 +133,6 @@ class Config:
             return self[name]
         return default
 
-    def value(self, name):
-        """cfg.value(name) == cfg[name], the reader that study code calls on a Config."""
-        return self[name]
-
-    def entry(self, name):
-        return dict(self.doc[name], value=self[name])
-
-    def section(self, prefix):
-        """{rest_of_name: value} for every entry under `prefix.`"""
-        p = prefix.rstrip(".") + "."
-        return {k[len(p):]: v for k, v in self.values.items() if k.startswith(p)}
-
     def model_pin(self):
         """The pin `model.run` names: {repo, revision, tokenizer_repo, tokenizer_revision, key, shape}."""
         pin = dict(self[self["model.run"]])

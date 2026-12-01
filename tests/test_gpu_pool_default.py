@@ -168,15 +168,3 @@ def test_a_pool_worker_makes_the_same_calls_as_the_single_session(tmp_path):
         return w.host.close(w.session, w.hs)
     got = record(str(tmp_path), body)
     assert got == PINNED
-
-
-def test_max_gpus_defaults_to_one_and_a_step_without_units_refuses_more():
-    import argparse
-    ap = GT.add_max_gpus_arg(argparse.ArgumentParser())
-    assert ap.parse_args([]).max_gpus == 1
-    assert GT.check_max_gpus(1) == 1 and GT.check_max_gpus(1, units=[]) == 1
-    assert GT.check_max_gpus(3, units=[dict(unit_id="a")]) == 3
-    with pytest.raises(SystemExit, match="one order"):
-        GT.check_max_gpus(2)
-    with pytest.raises(SystemExit, match="at least 1"):
-        GT.check_max_gpus(0)

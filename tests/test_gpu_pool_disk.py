@@ -229,7 +229,7 @@ def test_take_early_keeps_the_bytes_when_the_index_check_hard_linked_the_copy(tm
     ed.mkdir()
     dest.parent.mkdir()
     (ed / "nm_x.npz").write_bytes(b"k" * 50)
-    os.link(ed / "nm_x.npz", dest)                     # what Handshake._fetch_verified_body does
+    os.link(ed / "nm_x.npz", dest)                     # what Handshake._fetch_verified does
     got = GP.take_early(str(ed), "nm_x.npz", str(dest))
     assert got["bytes"] == 50 and dest.read_bytes() == b"k" * 50
     assert (ed / "nm_x.npz").stat().st_size == 0

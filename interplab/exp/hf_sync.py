@@ -1,9 +1,9 @@
 """Keep a study's results off the container disk: upload finished units to the private HF dataset while the run goes on.
 
 In one past run, 52 units of about 52 MB of npz each filled the container disk mid-run. ``run --hf-sync PREFIX`` uploads
-finished unit results in the background; ``--hf-evict`` then deletes the local npz of units whose upload was verified,
-and ``RawStore.capture`` fetches an evicted file back on demand (sha256 checked) into a bounded cache (``fetch_cached``), so ``Study.load`` still works
-and a loop over every capture never refills the disk.
+finished unit results in the background and then deletes the local npz of units whose upload was verified (unless
+``--keep-local`` is given). ``RawStore.capture`` fetches an evicted file back on demand (sha256 checked) into a bounded
+cache (``fetch_cached``), so ``Study.load`` still works and a loop over every capture never refills the disk.
 
 - One batch goes up after each wave and after every ``--hf-sync-every`` (default 20) finished units: every file in
   ``results/<unit_id>/`` not yet uploaded (or changed since), to ``<PREFIX>/results/<unit_id>/<file>``, in one commit.
@@ -517,9 +517,10 @@ def disk_problem(free_bytes, units, unit_mb, unit_json_mb=0.0, *, evict=False, e
         return None
     if evict and covers is not None and free_mb >= covers:
         return None
-    hint = (f" Even with --hf-evict the disk must hold two batches ({2 * every} units, {covers / 1024:.1f} GB with the margin)."
+    hint = (f" Even with eviction (--hf-sync without --keep-local) the disk must hold two batches ({2 * every} units, "
+            f"{covers / 1024:.1f} GB with the margin)."
             if evict and covers is not None else
-            " Free space, or set --hf-sync PREFIX --hf-evict so finished units leave the disk as they land.")
+            " Free space, or set --hf-sync PREFIX (without --keep-local) so finished units leave the disk as they land.")
     return (f"not enough free disk: {free_mb / 1024:.1f} GB free, the study's output is estimated at "
             f"{total_mb / 1024:.1f} GB plus a {margin_gb:g} GB margin = {need_mb / 1024:.1f} GB.{hint}")
 

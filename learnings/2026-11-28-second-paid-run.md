@@ -8,7 +8,7 @@ verdict: positive
 tags: [pilot, pipeline, known-answer, replication, example]
 cost_usd: 0.2317
 links:
-  - ../docs/second_paid_run/README.md
+  - ../docs/STATUS.md
   - ../plans/second_paid_run.md
 ---
 # second-paid-run: the code after the audit passed the paid test again
@@ -32,4 +32,4 @@ links:
   47 of 48 answers have a score, and the report did not say so (it does now). That fix, and two to `smoke`, came after
   the run; all three are in code that runs on your own machine.
 - **Cost:** 0.2317 of 5.34 reserved. Both runs together: 0.4541 of the 10 USD budget.
-- **Links:** [the run's record](../docs/second_paid_run/README.md), [plan note](../plans/second_paid_run.md).
+- **Links:** [the run's record](../docs/STATUS.md#the-second-run), [plan note](../plans/second_paid_run.md).

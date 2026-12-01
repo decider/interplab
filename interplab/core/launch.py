@@ -148,7 +148,7 @@ def launch_slot(state, limit, *, read=None, path=None, timing=None):
 
 
 def _board():
-    """The GPU board (on by default; ``--no-board`` or ``INTERPLAB_GPU_BOARD=off`` turns it off), else None."""
+    """The GPU board, else None. Off by default: ``INTERPLAB_GPU_BOARD`` turns it on; ``--no-board`` forces it off."""
     from interplab.infra import gpu_board
     return gpu_board.board_or_none() if gpu_board.enabled() else None
 

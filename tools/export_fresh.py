@@ -70,8 +70,6 @@ ALLOW = [
     {"rule": "model_name", "path": "tests/test_exp_framework.py",
      "why": "tests of the spec rules that price an API agent episode by model id"},
     {"rule": "model_name", "path": "studies/length_demo/study.json", "why": "the example study's LLM judge model"},
-    {"rule": "model_name", "path": "docs/first_paid_run/*", "why": "record of the first paid test: model ids priced"},
-    {"rule": "model_name", "path": "docs/second_paid_run/*", "why": "record of the second paid test: model ids priced"},
     {"rule": "key_shape", "path": "tests/test_doctor.py", "value": r"(?:hf_fake|sk-fake)[A-Za-z0-9_-]*",
      "why": "fake keys, plainly marked 'fake', fed to the doctor to prove it prints names and never values"},
     {"rule": "home_path", "path": "*", "value": r"/home/ubuntu",

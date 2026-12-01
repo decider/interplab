@@ -470,14 +470,6 @@ class Handshake:
         return new
 
     def _fetch_verified(self, r, early_dir):
-        from contextlib import nullcontext
-        recorder=getattr(self,'io_recorder',None)
-        fields=dict(filename=r['name'],bytes=r['bytes'],**getattr(self,'telemetry_context',lambda:{})()) if recorder else {}
-        span=recorder.span('result_materialization',fields) if recorder else nullcontext({})
-        with span as metrics:
-            return self._fetch_verified_body(r,early_dir,metrics)
-
-    def _fetch_verified_body(self, r, early_dir, metrics):
         dst = self.result_path(r["name"])   # a subclass may place a result elsewhere (interplab/infra/gpu_pool.py)
         for cand in [dst] + ([os.path.join(early_dir, r["name"])] if early_dir else []):
             if os.path.exists(cand) and os.path.getsize(cand) == r["bytes"] and nm_orders.sha256_file(cand) == r["sha256"]:
@@ -489,17 +481,14 @@ class Handshake:
                     except OSError:
                         import shutil
                         shutil.copy(cand, dst)
-                metrics['state']='cached_local'if cand==dst else'cached_early'
                 return dst
-        if not os.path.exists(dst) and self.accepted_without_file(dst, r):
-            metrics['state']='evicted_verified'   # hf-sync holds it, verified by size and sha256: no second download
+        if not os.path.exists(dst) and self.accepted_without_file(dst, r):   # hf-sync holds a verified copy
             return dst
         self.before_download(r)
         for attempt in range(3):
             data = self.t.jget(r["name"], binary=not r["name"].endswith((".json", ".jsonl", ".txt")))
             if len(data) == r["bytes"] and nm_orders.sha256_bytes(data) == r["sha256"]:
                 nm_orders.atomic_write(dst, data)
-                metrics['state']='downloaded'
                 return dst
             time.sleep(1 + attempt)
         raise RuntimeError(f"{r['name']}: sha256 or size does not match its index after 3 fetches")

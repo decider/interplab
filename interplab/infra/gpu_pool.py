@@ -48,10 +48,10 @@ Guarantees
   lists the host every poll, fetches the files of each finished unit and marks it done. A killed worker loses only
   the units that were still running. When the order's index arrives, every fetched file is checked against its sha256
   (``Handshake.poll``, with ``result_path`` pointing into the unit's folder) and refetched on a mismatch.
-- **Capacity.** The watcher starts a launch attempt (``HostSession.open``, so recorded before launch, the 6-instance
-  check, ``launch.py --wait-capacity`` polling every 5 s) for each missing GPU up to ``max_gpus``. The first GPU always
-  launches when there is work; an extra one only if more than ``--min-work-minutes`` of unclaimed work is left after one
-  batch for each GPU still booting. ``max_gpus.json`` is re-read every tick.
+- **Capacity.** The watcher starts a launch attempt (``HostSession.open``, so recorded before launch, the instance-limit
+  check against ``max_gpu_instances``, ``launch.py --wait-capacity`` polling every 5 s) for each missing GPU up to
+  ``max_gpus``. The first GPU always launches when there is work; an extra one only if more than ``--min-work-minutes``
+  of unclaimed work is left after one batch for each GPU still booting. ``max_gpus.json`` is re-read every tick.
 - **Money.** ``--max-usd`` bounds the pool's worst case: each worker still up counts at its hard limit
   (``--max-minutes`` at its hourly price), each closed one at its receipt. A launch that would pass ``--max-usd`` is
   refused. Lambda needs ``--allow-launch`` and ``--wait-capacity``.
@@ -75,9 +75,9 @@ Guarantees
   process in place; then the queue goes on), ``Pool.cancel`` (release: close at once) or the minutes run out (STOP: close as for any
   stop). The hold never passes ``--max-minutes``. Receipts and the summary carry ``held_minutes`` and ``hold_usd``.
 
-Single session by default: each worker's backend is made by ``gpu_transport.make_backend`` (``step_backend_factory``),
-and a step driver offers ``--max-gpus`` (default 1) with ``gpu_transport.add_max_gpus_arg``. At 1 with no unit list the
-driver keeps its one session and does not use the pool.
+Backends: each worker's backend is made by ``gpu_transport.make_backend`` (``step_backend_factory``). Every GPU study
+that ``interplab.exp run`` sends with ``--backend pool-local`` or ``lambda`` goes through this pool, with one GPU or
+several; ``--backend local`` runs in process, without it.
 
 Files in the work dir: ``units.jsonl``, ``queue.json``, ``queue_events.jsonl``, ``max_gpus.json``, ``STOP``, ``CANCEL``,
 ``pool_status.json``, ``progress.json``, ``pool.log``, ``pool_receipt.json``, ``results/``, ``receipts/``,
@@ -505,7 +505,7 @@ def drop_early(early_dir, host_name):
 
 def _tombstone(path):
     """Replace ``path`` by an empty file of the same name. The old file is unlinked, never truncated: it may be hard-linked
-    to a result in ``results/`` (``Handshake._fetch_verified_body`` links), which must keep its bytes."""
+    to a result in ``results/`` (``Handshake._fetch_verified`` links), which must keep its bytes."""
     os.remove(path)
     open(path, "wb").close()
 
@@ -687,7 +687,7 @@ class Worker:
             self.say(f"launch path: {self.launch_path}")
             p.event("launch_path", worker=self.wid, path=self.launch_path)
         self.host = GT.HostSession(self.path("session.json"), self.path("hs"), backend or p.backend_factory(self.wid), p.cfg,
-                                   p.max_minutes, closed="fresh", label=self.wid, log=p.log, now=p.now,
+                                   p.max_minutes, label=self.wid, log=p.log, now=p.now,
                                    sleep=p.sleep, poll_s=p.open_poll_s, extra=dict(max_minutes=p.max_minutes,
                                                                                     worker=self.wid),
                                    instance_count=p.instance_count, instance_limit=p.instance_limit)
@@ -1920,7 +1920,7 @@ def stage_key(kind, args):
 
 
 class OrderSession:
-    """The pool's one-GPU order session (``--max-gpus 1``, the default): a driver whose step sends whole orders one at a
+    """The pool's one-GPU order session: a driver whose step sends whole orders one at a
     time (``run(kind, args) -> main JSON``) holds one host open through the same ``gpu_transport.HostSession`` a pool
     worker uses. A session recorded in the state layout below re-attaches:
 
@@ -1943,7 +1943,7 @@ class OrderSession:
         self.st_path = os.path.join(work, "session.json")
         self.session = self.hs = None
         self.host = GT.HostSession(self.st_path, os.path.join(work, "hs"), backend, cfg, self.max_minutes,
-                                   closed="fresh", label="session", log=log, now=now, sleep=sleep, poll_s=self.poll_s,
+                                   label="session", log=log, now=now, sleep=sleep, poll_s=self.poll_s,
                                    extra=dict(max_minutes=self.max_minutes))
 
     def open(self):

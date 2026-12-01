@@ -7,7 +7,7 @@ Everything written down before money is spent, and the user's settings and appro
 | `PROJECT_SETTINGS.md` | written in the first session from [PROJECT_SETTINGS_TEMPLATE.md](PROJECT_SETTINGS_TEMPLATE.md): the question, the budget ceiling, the most GPUs at once (also set `max_gpu_instances` in `settings.json`), which accounts are set up, approvals, live sessions and open questions. The agent keeps it current. |
 | `<id>-card.md` | a design card for the user, from [DESIGN_CARD_TEMPLATE.md](DESIGN_CARD_TEMPLATE.md) |
 | `<id>.md` | the plan for a study: question, design, bar, stop rule, cap, approval, then an amendment before launch |
-| `<id>-note.md` | a plan note for a small pilot, from [PLAN_NOTE_TEMPLATE.md](PLAN_NOTE_TEMPLATE.md). Two filled-in examples: [first_paid_run.md](first_paid_run.md), the kit's own test, and [second_paid_run.md](second_paid_run.md), the same test repeated after the code changed |
+| `<id>-note.md` | a plan note for a small pilot, from [PLAN_NOTE_TEMPLATE.md](PLAN_NOTE_TEMPLATE.md). Two filled-in examples, both records of the kit's own paid tests: [first_paid_run.md](first_paid_run.md), and [second_paid_run.md](second_paid_run.md) (the same test repeated after the code changed) |
 
 ## Rules
 

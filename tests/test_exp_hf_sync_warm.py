@@ -250,7 +250,7 @@ def test_disk_problem_refuses_below_estimate_plus_two_gb_unless_eviction_covers_
     assert H.disk_problem(8 * GB, 52, 52.0) is None
     assert H.disk_problem(4 * GB, 52, 52.0, 0.01, evict=True, every=20) is None     # two batches (2.0 GB) + margin fit
     msg = H.disk_problem(2.5 * GB, 52, 52.0, 0.01, evict=True, every=20)
-    assert msg and "Even with --hf-evict" in msg
+    assert msg and "Even with eviction" in msg and "--hf-evict" not in msg
     assert H.disk_problem(GB, None, None) is None            # no estimate: skipped (the caller warns)
     assert H.disk_problem(GB, 1, 1.0, total_mb=10_000) is not None   # a study hook's total wins
 

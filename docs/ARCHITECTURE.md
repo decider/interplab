@@ -240,7 +240,8 @@ Steps:
    host. A result the host cannot write fails on your machine. An op that first appears in a later wave is not tried.
    `smoke --no-pool-local` skips the second pass, and a run on a rented GPU then refuses that receipt. Every smoke
    run first empties its own folders in the raw store, and its receipt says "not passed" until it finishes: run
-   `smoke` again after any change to the study's code, because the receipt is tied to `study.json` only.
+   `smoke` again after any change to the study's code, because the receipt is tied to `study.json`, `study.py` and
+   the op files (`spec_hash` and `code_hash`).
 7. **`local_ops`:** an op registered with `gpu=False` runs on your machine in `local_ops()` as `{name: fn(unit, ctx)}`
    (`ctx` is `None`). If it spends money, return `cost_usd` in its result so the spend cap counts it.
 

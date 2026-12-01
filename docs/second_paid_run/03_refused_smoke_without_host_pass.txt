@@ -1,3 +1,0 @@
-keep-warm: no live warm host in the registry; starting a new warm host. After a normal end it stays up idle up to 30 min: worst case idle cost 30 min x 1.29 USD/h = 0.65 USD (--no-keep-warm closes it at the end; `warm release` closes it sooner)
-refused: the study cannot run yet
-  [error] smoke_passed: the smoke run skipped the pass through the real host code (--no-pool-local), and a rented GPU needs it: run `python -m studykit.exp smoke <spec>` again without that flag (prevents: paid runs of code that never ran end to end)

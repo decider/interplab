@@ -18,8 +18,6 @@ from typing import Any, Mapping
 KINDS = ("gpu", "api", "cpu")
 ROLES = ("treatment", "twin", "base", "control")
 BAR_RULES = (">=", ">", "<=", "<", "custom")
-LOCKED_FIELDS = ("question", "measures.primary", "bar", "stop_rule", "cap_usd", "hardware.max_minutes",
-                 "hardware.max_gpus", "arms", "seeds", "generation", "waves")
 MAX_MINUTES_EXTENSION = 0.25   # one deadline extension of up to 25% of max_minutes, logged
 
 

@@ -19,7 +19,7 @@ What it guarantees:
 
 - **Launch once, checked.** ``start`` refuses unless ``--max-minutes`` x ``--hourly-usd`` fits ``--reserved-usd`` (the
   ledger reservation), and a Lambda launch needs ``--allow-launch`` and ``--wait-capacity`` (AGENTS.md). It launches
-  through ``gpu_transport.HostSession`` (recorded before launch, the at-most-6-instances check, re-attach) and
+  through ``gpu_transport.HostSession`` (recorded before launch, the instance-limit check, re-attach) and
   ``LambdaWaitBackend`` (pre-launch key and repo checks, ``launch.py --wait-capacity``, the watchdog at the host's hard
   deadline, the cost-cap controller at the reservation). No credential goes to the host.
 - **Attach, checked.** A study attaches only when its host files and package pins equal the host's, its config holds
@@ -341,7 +341,7 @@ class SharedHost:
         extra = dict(kind=kind, max_minutes=float(max_minutes), reserved_usd=float(reserved_usd),
                      hourly_usd=float(hourly_usd), settings=sett, manifest=manifest(files),
                      pins={k: cfg[k] for k in PIN_KEYS}, chunk_mb=float(cfg["job.upload_chunk_mb"]), created=time.time())
-        hs = GT.HostSession(self.st_path, os.path.join(self.dir, "hs"), backend, cfg, max_minutes, closed="fresh",
+        hs = GT.HostSession(self.st_path, os.path.join(self.dir, "hs"), backend, cfg, max_minutes,
                             label="shared host", log=self.log, extra=extra, stages=False, instance_count=instance_count)
         hs.open()
         self.log(f"shared host open ({self.run_id()}): {self.dir}; studies join with --shared-host {self.dir}")

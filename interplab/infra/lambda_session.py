@@ -5,7 +5,7 @@ A cloud-init script unpacks the job, installs dependencies with uv and runs the 
 the job writes status.json, which we poll. Termination happens in `finally`, and an independent
 `watchdog` process enforces the hard deadline even if the controller dies.
 
-  python -m interplab.infra.lambda_session launch --allow-launch --types TYPE --job JOBDIR --state STATEDIR \
+  python -m interplab.infra.lambda_session launch --experimental --allow-launch --types TYPE --job JOBDIR --state STATEDIR \
       --setup "uv pip install ..." --run "python gpu_job.py generate" --run "python gpu_job.py readout" \
       --done-phase ro_done --fetch gen.jsonl --fetch 'readout_part*.npz' [--max-minutes 75] [--upload big_input.jsonl]
   python -m interplab.infra.lambda_session launch ... --adopt   (the instance is already in STATEDIR/receipt.json: launch.py

@@ -1,7 +1,11 @@
 # Plan note: the kit's first paid run (pilot, under 10 USD)
 
-*Written on 28 November 2026, before any data existed. This is the kit's own end-to-end test, kept as an example of a
-plan note. What happened is in [docs/first_paid_run/](../docs/first_paid_run/README.md).*
+*This is the historical record of the first of the kit's own two paid test runs, kept as an example of a plan note.*
+
+*Written on 28 November 2026, before any data existed. What happened is in
+[docs/STATUS.md](../docs/STATUS.md#the-first-run). The commands are the ones typed then: today every paid command also
+needs `--experimental`, a chain shares one warm host only with `--keep-warm N`, and results upload to Hugging Face only
+with `--hf-sync PREFIX`.*
 
 **Question.** Does the kit, copied out on its own with a fresh Python environment, run two studies in a row on a
 rented GPU, return the answers we already know, stay inside its caps, and leave no instance running?

@@ -6,25 +6,64 @@ For every way around the checks that we know of, see [LIMITS.md](LIMITS.md).
 ## What has been tested
 
 The kit's own paid test has run twice, both on 28 November 2026. Each time a clean copy of the kit, with a fresh
-Python environment, ran its studies in a row with one `chain` command on one rented GPU, and the machine was closed with
-its termination verified.
+Python environment, ran small studies in a row with one `chain` command on one rented `gpu_1x_rtx6000` at 0.69 USD an
+hour, on `Qwen/Qwen3-4B` at a pinned commit. The later studies attached to the host the first one left warm, and the
+machine was closed with its termination checked. The plan notes, written before any data, are
+[plans/first_paid_run.md](../plans/first_paid_run.md) and [plans/second_paid_run.md](../plans/second_paid_run.md).
+Since then, every paid command also needs `--experimental`, a chain shares one warm host only with `--keep-warm N`,
+and results upload to Hugging Face only with `--hf-sync PREFIX`.
 
-- **The first run** took two small studies whose answers were known in advance. Both met their bars (0.9988 and 1.0,
-  bars 0.9), and all nine planned checks passed. It cost 0.2224 USD against 4.05 USD reserved.
-- **The second run** repeated the test after an audit of the kit's money and safety claims had changed code on the
-  launch path. It added the demo study, so that the built-in `record` operation ran on a rented GPU
-  too. All three studies met their bars (0.9988, 1.0 and 1.0), and all eleven planned checks passed. It cost 0.2317 USD
-  against 5.34 USD reserved. After this run the launch path did not change. Three changes were made to code that runs on
-  your own machine: `smoke` now starts fresh every time, a smoke run that does not finish leaves no earlier pass
-  behind (and a `run` refused for it says so), and `report` says how many units a grader left unscored.
+### The first run
+
+- **What ran:** `surprisal_demo` (8 units: is a shuffled sentence more surprising than the sentence as written?) and
+  `length_demo` (48 units: does an instruction about length change how long the answers are? It has an LLM judge
+  under a 0.50 USD cap).
+- **Result against each bar:** `auc_shuffled_higher` 0.9988 and `auc_detailed_longer` 1.0, each against a bar of 0.9.
+  All nine checks in the plan passed. The judge scored 48 of 48 answers.
+- **Cost:** 0.2224 USD against 4.05 USD reserved. The machine ran 19.0 minutes (0.2185 USD, an upper bound from
+  minutes and price), and the judge made 45 paid calls (0.0039 USD).
+- **Findings worth keeping:**
+  - Boot, idle waits and the close took 810 of the machine's 1,140 seconds (0.1554 USD, seven of every ten cents),
+    and no study's receipt held that time. Now the study that started the machine carries it, and `chain`,
+    `warm release` and `report` print what to settle.
+  - The host answered 6.8 minutes after the launch request, by its receipt, and the instance was gone 6.3 minutes after
+    the terminate request. `interplab/exp/receipts.json` uses these numbers.
+  - The free checks before the run found the problems, not the run. A paid run would have reused a free test run's
+    results (test runs and real runs are now kept apart). A warm host refused a later study's own operation file (it is
+    now sent when the study attaches). The API refused the judge's reply format (fixed after one free call).
+
+### The second run
+
+- **What ran:** the same two studies plus `exp_demo` (24 units of the built-in `record` operation, with arrays as
+  results). It ran on the code after an audit of the kit's money and safety claims had changed the launch path.
+- **Result against each bar:** `auc_shuffled_higher` 0.9988 and `auc_detailed_longer` 1.0, each against 0.9. All
+  eleven checks in the plan passed. `exp_demo`'s bar was kept out of the pass rule, because its answer on a real model
+  was not known. It gave `heldout_auc` 1.0 on 12 held-out texts: a lead, not a result.
+- **Cost:** 0.2317 USD against 5.34 USD reserved. The machine ran 19.8 minutes (0.2277 USD), and the judge made 45 paid
+  calls (0.0040 USD). The two runs together cost 0.4541 USD.
+- **Findings worth keeping:**
+  - **The judge scored only 47 of 48 answers.** One judge reply was cut at the judge's own 200-token limit. The kit
+    recorded the cut and left that answer unscored, but the results page did not say so. `report` now adds a line
+    when a grader leaves units without a score. Give a judge's reply more room than 200 tokens.
+  - `record` ran on a rented GPU for the first time. Its 24 small arrays were uploaded, checked, deleted from the local
+    disk and fetched back with a checksum for the analysis.
+  - A study that attaches to a warm host runs on that host's machine type. `exp_demo` lists only `gpu_1x_a10`, and it
+    ran on the `gpu_1x_rtx6000`. Its slot was capped at its own worst-case cost.
+  - `length_demo`'s sampled answers had the same token counts in both runs: the sampling is seeded, and it repeated on
+    the same GPU type. The judge is not seeded, and it differed by that one reply.
+  - After this run the launch path gained refusals and safer defaults: `--experimental`, keep-warm and upload off, and
+    the other checks in [LIMITS.md](LIMITS.md#checks-in-place). These have CPU and emulated-host tests only; no paid run
+    has used them yet. Three changes were also made to code that runs on your own machine: `smoke` now starts fresh
+    every time, a smoke run that does not finish leaves no earlier pass behind (and a `run` refused for it says so), and
+    `report` says how many units a grader left unscored.
+
+### What the two runs did not test
 
 That is two runs, on one GPU type, with small studies. They did not test more than one GPU, a long capacity wait, a
 crash or restart of the launching machine, the watchdog ending a machine, a health check or a spend cap cancelling a
 study on real hardware, the built-in `ablate`, `steer`, `score_text` and `agent_episode` operations on a rented GPU,
 large result files, models above 4 billion parameters, the board or `interactive`. Treat your own first paid run as a
-test: reserve a small amount and watch it. The full records are
-[docs/first_paid_run/README.md](first_paid_run/README.md) and
-[docs/second_paid_run/README.md](second_paid_run/README.md).
+test: reserve a small amount and watch it.
 
 ## What is in the box
 
@@ -42,7 +81,7 @@ studies/<id>/       one folder per study: study.json (the spec) and study.py (th
                     (examples: exp_demo, answer_demo, length_demo, surprisal_demo)
 skills/             step-by-step procedures for the agent
 hooks/              the optional launch gate
-docs/               architecture, GPU guide, accounts, comparison, first study, operating lessons, the two paid tests
+docs/               architecture, GPU guide, accounts, comparison, first study, operating lessons, status
 ledger/             your budget data (config and one file per row)
 learnings/          one short entry per finished experiment
 plans/              design cards and plan notes
@@ -54,7 +93,7 @@ runs/               raw outputs (ignored by git)
 Docs:
 
 - [docs/QUICKSTART.md](QUICKSTART.md): the free demo, step by step.
-- [docs/STATUS.md](STATUS.md): this page.
+- [docs/STATUS.md](STATUS.md): this page, with the kit's own two paid tests.
 - [docs/LIMITS.md](LIMITS.md): what the checks stop, and every way around them we know of.
 - [docs/FIRST_STUDY.md](FIRST_STUDY.md): make your own study from the demo.
 - [docs/ACCOUNTS.md](ACCOUNTS.md): create the accounts, with free checks.
@@ -64,8 +103,6 @@ Docs:
 - [docs/LEDGER.md](LEDGER.md): the budget ledger.
 - [docs/OPERATING_LESSONS.md](OPERATING_LESSONS.md): what went wrong before, and the rule each failure produced.
 - [docs/COMPARISON.md](COMPARISON.md): how this kit relates to public tools, and when to use them instead.
-- [docs/first_paid_run/README.md](first_paid_run/README.md) and
-  [docs/second_paid_run/README.md](second_paid_run/README.md): the kit's own two paid tests.
 - [hooks/README.md](../hooks/README.md): the optional launch gate.
 
 Skills for the agent: [design-card](../skills/design-card/SKILL.md), [run-experiment](../skills/run-experiment/SKILL.md),

@@ -33,10 +33,8 @@ Every host -> sandbox name starts with `nm_` and ends in one of RESULT_EXTS, so 
 import fnmatch
 import hashlib
 import json
-import math
 import os
 import re
-import tempfile
 import time
 
 MAX_RESULT_BYTES = 64 * 2 ** 20          # the runner's chunk_mb 64
@@ -157,11 +155,6 @@ def is_fetched(name, patterns=FETCH):
 # ------------------------------------------------------------------------------------------------------ files
 def sha256_bytes(b):
     return hashlib.sha256(b).hexdigest()
-
-
-def sha256_json(obj):
-    """sha256 of an object's canonical JSON (sorted keys, no spaces): the same rows give the same id on host and sandbox."""
-    return sha256_bytes(json.dumps(obj, sort_keys=True, separators=(",", ":")).encode())
 
 
 def sha256_file(path, block=1 << 20):
@@ -338,121 +331,3 @@ def read_upload(directory, name):
         chunks.append(b)
     data = b"".join(chunks)
     return data if len(data) == man.get("bytes") and sha256_bytes(data) == man.get("sha256") else None
-
-
-def assemble_upload(directory, name, expected_bytes, expected_sha256, *, destination=None,
-                    buffer_bytes=1 << 20, deadline_unix=None):
-    """Verify an upload against external pins and atomically publish it without loading all bytes.
-
-    Return the destination path, or None while the manifest/any part is missing or the manifest is torn.
-    Complete invalid metadata/data raises ValueError. A matching existing destination is reused after
-    verification; a conflicting destination is never overwritten. Parts and manifests cannot be symlinks.
-    """
-    if not isinstance(name, str) or not NAME_SAFE_RE.fullmatch(name) or name in (".", ".."):
-        raise ValueError("unsafe upload name")
-    if type(expected_bytes) is not int or expected_bytes < 0 or not isinstance(expected_sha256, str) or \
-            not re.fullmatch(r"[0-9a-f]{64}", expected_sha256):
-        raise ValueError("upload requires an expected byte count and SHA256")
-    if type(buffer_bytes) is not int or buffer_bytes < 1:
-        raise ValueError("buffer_bytes must be positive")
-    if deadline_unix is not None and not math.isfinite(deadline_unix):
-        raise ValueError("deadline must be finite")
-    destination = os.fspath(destination) if destination is not None else os.path.join(directory, name)
-
-    def check_deadline():
-        if deadline_unix is not None and time.time() >= deadline_unix:
-            raise TimeoutError("upload assembly deadline reached")
-
-    def verify_existing():
-        if os.path.islink(destination) or not os.path.isfile(destination):
-            raise ValueError("upload destination is not a regular file")
-        whole = hashlib.sha256()
-        size = 0
-        with open(destination, "rb") as fh:
-            while True:
-                check_deadline()
-                data = fh.read(buffer_bytes)
-                if not data:
-                    break
-                whole.update(data)
-                size += len(data)
-        if size != expected_bytes or whole.hexdigest() != expected_sha256:
-            raise ValueError("existing upload destination does not match pins")
-        return destination
-
-    check_deadline()
-    if os.path.lexists(destination):
-        return verify_existing()
-    mp = os.path.join(directory, f"up_{name}.json")
-    if os.path.islink(mp):
-        raise ValueError("upload manifest cannot be a symlink")
-    try:
-        with open(mp) as fh:
-            manifest = json.load(fh)
-    except (FileNotFoundError, json.JSONDecodeError):
-        return None
-    if not isinstance(manifest, dict) or manifest.get("schema") != UPLOAD_SCHEMA or \
-            manifest.get("name") != name or type(manifest.get("bytes")) is not int or \
-            manifest["bytes"] != expected_bytes or manifest.get("sha256") != expected_sha256:
-        raise ValueError("upload manifest does not match schema/name/pins")
-    parts = manifest.get("parts")
-    if not isinstance(parts, list) or not parts:
-        raise ValueError("upload manifest requires parts")
-    total = 0
-    for i, part in enumerate(parts):
-        if not isinstance(part, dict) or part.get("name") != f"up_{name}.p{i:02d}" or \
-                type(part.get("bytes")) is not int or part["bytes"] < 0 or \
-                not isinstance(part.get("sha256"), str) or not re.fullmatch(r"[0-9a-f]{64}", part["sha256"]):
-            raise ValueError("invalid upload part metadata/order")
-        if part["bytes"] == 0 and not (expected_bytes == 0 and len(parts) == 1):
-            raise ValueError("empty part in a nonempty upload")
-        total += part["bytes"]
-    if total != expected_bytes:
-        raise ValueError("upload part sizes do not match pins")
-    for part in parts:
-        pp = os.path.join(directory, part["name"])
-        if os.path.islink(pp):
-            raise ValueError("upload part cannot be a symlink")
-        if not os.path.exists(pp):
-            return None
-        if not os.path.isfile(pp) or os.path.getsize(pp) != part["bytes"]:
-            raise ValueError("upload part size/type mismatch")
-    tmp = None
-    try:
-        with tempfile.NamedTemporaryFile(mode="wb", prefix=".upload-", dir=os.path.dirname(destination) or ".",
-                                         delete=False) as out:
-            tmp = out.name
-            whole = hashlib.sha256()
-            written = 0
-            for part in parts:
-                digest = hashlib.sha256()
-                size = 0
-                with open(os.path.join(directory, part["name"]), "rb") as fh:
-                    while True:
-                        check_deadline()
-                        data = fh.read(buffer_bytes)
-                        if not data:
-                            break
-                        size += len(data)
-                        if size > part["bytes"]:
-                            raise ValueError("upload part grew during assembly")
-                        digest.update(data)
-                        whole.update(data)
-                        out.write(data)
-                if size != part["bytes"] or digest.hexdigest() != part["sha256"]:
-                    raise ValueError("upload part hash/size mismatch")
-                written += size
-            if written != expected_bytes or whole.hexdigest() != expected_sha256:
-                raise ValueError("assembled upload does not match pins")
-            out.flush()
-            os.fsync(out.fileno())
-        check_deadline()
-        try:
-            # A hard link publishes the complete file atomically without overwriting a racing writer.
-            os.link(tmp, destination)
-        except FileExistsError:
-            return verify_existing()
-        return destination
-    finally:
-        if tmp is not None:
-            os.unlink(tmp)

@@ -2,11 +2,10 @@
 name: Wrong rule
 about: A rule, refusal, warning or cost number looked wrong. One report for each.
 title: "Rule <rule id>: <one line>"
-labels: trial, wrong-rule
+labels: bug
 ---
 
 Do not paste keys, tokens or private text. A made-up value of the same shape is enough.
-Never pass --experimental during the trial.
 
 **Serious?** Mark **serious** if one of these is true, and say which:
 

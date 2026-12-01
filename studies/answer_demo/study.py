@@ -8,8 +8,8 @@ How it uses a built-in operation. The ``ablate`` operation returns a margin: the
 minus the foil word after a prompt. With an empty ``neurons`` list nothing is edited, so ``base`` is a plain margin.
 The grader is a free check written here in ``analyze``: a margin above 0 is a hit. No judge, no API call.
 
-On the free quickstart the tiny test model knows nothing, so its hit rate is near chance and the bar is not met. That
-is the lesson: the plumbing works, and the bar says what the tiny model cannot do.
+On the tiny test model (docs/FIRST_STUDY.md, section 13), which knows nothing, the hit rate is near chance and the bar
+is not met. That is the lesson: the plumbing works, and the bar says what the tiny model cannot do.
 
 Copy it when your study asks questions with a known answer.
 """

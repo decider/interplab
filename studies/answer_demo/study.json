@@ -1,5 +1,5 @@
 {
-  "about": "Example study that is not about neurons: a tiny forced-choice known-answer test. For simple questions, does the model give the right word a higher score than a wrong word, and does a hint in the prompt help? No text is generated and nothing is graded by a model. The free quickstart runs it on the tiny test model, which knows nothing, so the bar is not met there; that is the lesson.",
+  "about": "Example study that is not about neurons: a tiny forced-choice known-answer test. For simple questions, does the model give the right word a higher score than a wrong word, and does a hint in the prompt help? No text is generated and nothing is graded by a model. On the tiny test model (docs/FIRST_STUDY.md, section 13), which knows nothing, the bar is not met; that is the lesson.",
   "id": "answer_demo",
   "kind": "gpu",
   "question": "When a simple question comes with a hint that names the answer, does the model rate the right word above a wrong word more often than when it comes without one?",
