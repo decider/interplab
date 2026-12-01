@@ -33,7 +33,6 @@ def nothing_reachable(tmp_path, monkeypatch):
     monkeypatch.setattr(ls, "api", boom)
     monkeypatch.setattr(cli, "ledger_problem", boom)
     monkeypatch.setattr(cli, "load_experiment", boom)
-    monkeypatch.setenv("INTERPLAB_GPU_BOARD", "off")
     monkeypatch.setenv("INTERPLAB_LEDGER", str(tmp_path / "ledger"))
     monkeypatch.setenv("INTERPLAB_EXP_WARM_REGISTRY", str(tmp_path / "warm.json"))
 
@@ -84,15 +83,9 @@ def _exp_run_shared_free_backend(tmp_path, *extra):
                      "--allow-launch", *extra])
 
 
-def _gpu_board_take(tmp_path, *extra):
-    from interplab.infra import gpu_board
-    return gpu_board.main(["take", "--offer", "o1", "--dir", str(tmp_path / "h"), "--reserved-usd", "2", "--step", "X",
-                           *extra])
-
-
 # every entry point that can rent a Lambda GPU; a new one is added here
 ENTRY_POINTS = [("exp run --shared-host (paid host, free backend)", _exp_run_shared_free_backend),
-                ("gpu_board take", _gpu_board_take), ("exp run", _exp_run), ("exp chain", _exp_chain), ("core.launch start", _core_launch),
+                ("exp run", _exp_run), ("exp chain", _exp_chain), ("core.launch start", _core_launch),
                 ("lambda_session launch", _lambda_session), ("shared_host start", _shared_host),
                 ("gpu_pool run", _gpu_pool)]
 

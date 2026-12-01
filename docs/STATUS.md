@@ -64,7 +64,7 @@ did; see [Status and limits](#status-and-limits)), a long capacity wait, a
 crash or restart of the launching machine, the watchdog ending a machine, a health check or a spend cap cancelling a
 study on real hardware, the built-in `ablate`, `steer`, `score_text`, `trace` and `agent_episode` operations on a rented GPU (`trace` is new
 and has run only on the CPU with the tiny test model),
-large result files, models above 4 billion parameters, the board or `interactive`. Treat your own first paid run as a
+large result files, models above 4 billion parameters or `interactive`. Treat your own first paid run as a
 test: reserve a small amount and watch it.
 
 ## What is in the box
@@ -100,7 +100,7 @@ Docs:
 - [docs/FIRST_STUDY.md](FIRST_STUDY.md): make your own study from the demo.
 - [docs/ACCOUNTS.md](ACCOUNTS.md): create the accounts, with free checks.
 - [docs/ARCHITECTURE.md](ARCHITECTURE.md): the study framework.
-- [docs/GPU.md](GPU.md): the work pool, shared hosts and the board.
+- [docs/GPU.md](GPU.md): the work pool and shared hosts.
 - [docs/COSTS.md](COSTS.md): what a paid run costs, and exactly what the code checks.
 - [docs/LEDGER.md](LEDGER.md): the budget ledger.
 - [docs/OPERATING_LESSONS.md](OPERATING_LESSONS.md): what went wrong before, and the rule each failure produced.
@@ -123,8 +123,7 @@ Skills for the agent: [design-card](../skills/design-card/SKILL.md), [run-experi
   ran there too: one study split its work across three rented H100s in one queue, another across two, and up to four
   GPUs were live on the account at once for separate studies. The kit's pool is that same code, renamed. The kit itself, as cut,
   has had the two paid tests above, plus the free tests on emulated hosts and the tiny model.
-- **Only on emulated hosts so far:** taking a warm GPU offered by another session through the board, a
-  persistent-filesystem boot, and the board's launch claims. The board is off by default; leave it off. Keep-warm works
+- **Only on emulated hosts so far:** a persistent-filesystem boot. Keep-warm works
   with one GPU only; the code refuses it for more.
 - **Emulation proves logic, not hardware.** The CPU tests cannot show that a real machine boots or that the network
   behaves. A real run can still fail for those reasons. In the code this kit was cut from, boots took about 8 to 9

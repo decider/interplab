@@ -48,7 +48,7 @@ Each row is a gap the kit once had and the check that closes it now, with tests:
 | A finished study kept its GPU warm for 30 minutes, and idle time cost money. | Keep-warm is off. `--keep-warm MINUTES` turns it on. |
 | Finished units uploaded to Hugging Face whenever a token was set. | Upload is off. `--hf-sync PREFIX` turns it on. |
 | `interactive` skipped every check and could start a paid run. | `interactive` cannot start a paid run. It still parses the old paid flags (`--allow-launch`, `--wait-capacity`, `--max-gpus`, `--no-ledger`) and ignores them. |
-| `--shared-host` on a free backend could attach to a paid warm host, and `gpu_board take` could take another session's paid host, with no flag. | A shared host whose record is a rented GPU needs `--experimental` and `--allow-launch` on any backend, plus the ledger check. `gpu_board take` needs `--experimental`. Both refuse before any network call. |
+| `--shared-host` on a free backend could attach to a paid warm host with no flag. | A shared host whose record is a rented GPU needs `--experimental` and `--allow-launch` on any backend, plus the ledger check. It refuses before any network call. |
 | A study with data but no `lock.json` simply got a fresh lock. | A missing lock on a study that already has data (unit results, waves, cost receipts or a run marker; not an analysis file alone) means no run, on any backend. The refusal comes before any ledger read or warm-host attach. |
 | The smoke receipt covered `study.json` only. | It also stores a `code_hash` over `study.py` and the operation files named in `op_files`. A receipt with no code hash, or a different one, is refused. A change to those files needs a new smoke. |
 | The ledger check ran for some paid backends. | It runs for every backend except `local`, `pool-local` and `test`, including backends added later. |
@@ -113,9 +113,9 @@ A report of one of these as still open is a bug; see [SECURITY.md](../SECURITY.m
 15. **The low-level launchers skip the study checks.** `interplab.infra.gpu_pool run`, `interplab.core.launch start`,
     `interplab.infra.lambda_session launch` and `interplab.infra.shared_host start` run no design rule, no smoke check, no
     lock check and no ledger check. They need `--allow-launch` and `--experimental` (each refuses without both, and each refuses a test run) and they run the key scan, and nothing more.
-    `lambda_session launch` also checks no instance limit. `shared_host start` and `gpu_board take` take the reserved
-    amount as a typed number (`--reserved-usd`). Neither reads it from the ledger, so it can be any number
-    (`interplab/infra/shared_host.py`, `interplab/infra/gpu_board.py`).
+    `lambda_session launch` also checks no instance limit. `shared_host start` takes the reserved
+    amount as a typed number (`--reserved-usd`). It does not read it from the ledger, so it can be any number
+    (`interplab/infra/shared_host.py`).
 16. **Settlement is typed by hand.** `ledger settle --usd X` takes a number. The receipt path is stored, not read. An agent
     could settle low.
 17. **The ledger is plain files.** Rows can be edited or deleted, the config can be changed, `INTERPLAB_LEDGER` can point to
@@ -141,7 +141,7 @@ A report of one of these as still open is a bug; see [SECURITY.md](../SECURITY.m
     `settings.json`, and `INTERPLAB_SETTINGS` can point to another settings file. Either way a value above 64 is refused
     (`interplab/common/settings.py`). The launch slot lock lives in this machine's temp folder (or where
     `INTERPLAB_CAPACITY_CACHE` points). So two machines, or two sessions with different `TMPDIR` values, can both
-    launch from the same account list unless the GPU board is on (`launch_slot` in `interplab/core/launch.py`). Only
+    launch from the same account list (`launch_slot` in `interplab/core/launch.py`). Only
     instances on the account of the API key in use are counted. `core.launch start` takes a slot; `lambda_session
     launch` run by hand takes none (see item 15).
 

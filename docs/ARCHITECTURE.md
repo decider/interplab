@@ -345,9 +345,7 @@ in force.
 
 The work pool runs up to `hardware.max_gpus` single-GPU workers (`--max-gpus` changes it for one run). Neither may
 pass the user's `max_gpu_instances`. The launcher has no default instance type: `--types` is required, and a study names its types and prices in
-`hardware.gpu_types`, so a launch never takes a type, or a price, that nobody named. The shared GPU board is off unless
-`INTERPLAB_GPU_BOARD` names a remote (`origin` or an on word `1`, `on`, `true`, `yes` for this checkout's origin, or a
-URL or path; [GPU.md](GPU.md)).
+`hardware.gpu_types`, so a launch never takes a type, or a price, that nobody named.
 
 ## Environment variables
 
@@ -364,8 +362,6 @@ Besides the four settings above, every `INTERPLAB_*` name in the code, and who s
 | `INTERPLAB_EXP_CAPTURE_MB` | read cache for evicted result files (default 512) | optional (`--capture-mb`) |
 | `INTERPLAB_EXP_WARM_REGISTRY`, `INTERPLAB_EXP_HELD_REGISTRY` | the warm-host and held-host registry files | optional |
 | `INTERPLAB_MIN_FREE_GB` | free disk below which fetching waits (default 1) | optional |
-| `INTERPLAB_GPU_BOARD` | the shared GPU board: off unless it names a remote | the user, to share one account between sessions |
-| `INTERPLAB_GPU_BOARD_BRANCH`, `INTERPLAB_GPU_BOARD_DIR`, `INTERPLAB_GPU_BOARD_SESSION`, `INTERPLAB_GPU_BOARD_STEP` | the board's branch, local folder, session name and step name | optional |
 | `INTERPLAB_LAUNCH_TYPES` | narrows a launch to some of the study's own types; a type the study does not list is refused | optional; nothing sets it |
 | `INTERPLAB_CAPACITY_CACHE` | path of the shared capacity snapshot | optional |
 | `INTERPLAB_DEADLINE_UNIX` | the session's hard deadline | the launcher sets it on the host |

@@ -52,11 +52,6 @@ def live_instance_count():
     from interplab.infra.lambda_session import api
     rows = api("GET", "/instances")["data"]
     n = sum(1 for i in rows if i.get("status") != "terminated")
-    from interplab.infra import gpu_board    # opt-in: INTERPLAB_GPU_BOARD adds other sessions' unmatched launch claims
-    if gpu_board.enabled():
-        board = gpu_board.board_or_none()
-        if board is not None:
-            n = board.count(rows)["total"]
     return n
 
 

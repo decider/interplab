@@ -180,41 +180,10 @@ def _warm_attach(exp, a, log=print):
             f"{row['host_minutes_left']:g} min left); it stays up idle up to {exp.keep_warm_minutes:g} min after this "
             f"study, worst case {Wm.worst_idle_usd(exp.keep_warm_minutes, row['hourly_usd']):.2f} USD idle")
         return host.dir
-    taken = _board_take(exp, a, log)
-    if taken:
-        return taken
     log(f"keep-warm: {why}; starting a new warm host. After a normal end it stays up idle up to "
         f"{exp.keep_warm_minutes:g} min: worst case idle cost {exp.keep_warm_minutes:g} min x {h.worst_hourly_usd:.2f} USD/h "
         f"= {Wm.worst_idle_usd(exp.keep_warm_minutes, h.worst_hourly_usd):.2f} USD "
         f"(`warm release` closes it sooner)")
-    return None
-
-
-def _board_take(exp, a, log):
-    """Single session: with the GPU board on, take a fitting offered warm host before starting a new one (``--no-shared-take``
-    opts out). Returns the taken host's dir, or None (launch as today). The study's own ``max_minutes`` and
-    ``max_usd`` cap the taker, counted from the hand-over."""
-    if a.backend != "lambda" or getattr(a, "no_shared_take", False):
-        return None
-    from interplab.infra import gpu_board as GB
-    if not GB.enabled():
-        return None
-    board = GB.board_or_none()
-    if board is None:
-        return None
-    from interplab.infra import gpu_handoff as GH
-    h = exp.spec.hardware
-    try:
-        got = GH.auto_take(board, files=GH.SH.host_job_files(), cfg=exp.host_config(), step=exp.spec.id,
-                           reserved_usd=float(h.max_minutes / 60.0 * h.worst_hourly_usd), max_minutes=h.max_minutes,
-                           batch_minutes=15.0, workdir=os.path.abspath(exp.raw.root), log=log)
-    except Exception as e:   # noqa: BLE001
-        log(f"gpu board: take failed ({type(e).__name__}: {str(e)[:120]}); launching")
-        return None
-    if got:
-        log(f"launch path: {got['path']} (host {got['dir']}); closes with the idle stop, or `warm release --all`")
-        return got["dir"]
-    log("launch path: launched")
     return None
 
 
@@ -318,8 +287,6 @@ def real_model_problem(spec, backend, allow=False, env=None):
 
 
 def cmd_run(a):
-    if getattr(a, "no_board", False):      # this run ignores the shared GPU board
-        os.environ["INTERPLAB_GPU_BOARD"] = "off"
     if a.backend == "lambda" and paid.problem(getattr(a, "experimental", False)):  # first: before any ledger read or network call
         print("refused: " + paid.problem(getattr(a, "experimental", False)))
         return 1
@@ -334,7 +301,7 @@ def cmd_run(a):
             return 1
     exp = load_experiment(a.spec)
     lock_problems = exp.missing_lock_problems()
-    if lock_problems:                      # before the ledger, a warm host or the board: nothing is touched
+    if lock_problems:                      # before the ledger or a warm host: nothing is touched
         print("refused: the study cannot run yet")
         _print_problems(lock_problems)
         return 1
@@ -585,10 +552,6 @@ def main(argv=None):
                            help="do not delete local npz files after a verified upload (default: evict them)")
         if name == "run":
             p.add_argument("--no-hf-sync", action="store_true", help="no HF upload (already the default; kept so old command lines work)")
-            p.add_argument("--no-shared-take", action="store_true",
-                           help="do not take another session's offered warm GPU: always launch")
-            p.add_argument("--no-board", action="store_true",
-                           help="turn the GPU board off for this run: no launch claim, no warm-host offer")
             g = p.add_mutually_exclusive_group()
             g.add_argument("--keep-warm", type=amount, default=None, metavar="MINUTES",
                            help="after a normal end (or the study's own stop rule) keep the GPU host idle up to MINUTES; "

@@ -15,9 +15,6 @@ reads the same rules). An environment variable wins over the file; a safe defaul
                                                                   that a launch request carries; empty: the account's
                                                                   only key
 
-The shared GPU board (several sessions on one cloud account) is not a setting here: it is off unless the
-environment variable ``INTERPLAB_GPU_BOARD`` turns it on (``docs/GPU.md``).
-
 ``python -m interplab.doctor`` prints the values in force. Standard library only.
 """
 import json

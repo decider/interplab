@@ -91,7 +91,6 @@ def launch_slot(state, limit, *, read=None, path=None, timing=None):
                 timing.emit("slot_check_end", allowed=False, reason="lock_busy")
             yield False
             return
-        claim = board = None
         try:
             rows = read()
             if timing is not None:
@@ -113,16 +112,6 @@ def launch_slot(state, limit, *, read=None, path=None, timing=None):
                     retained.append(previous)
                     unlisted += receipt.get("instance_id") not in live
             allowed = len(live) + unlisted < limit
-            claim = None
-            if allowed:     # opt-in GPU board: the other sessions' launches count too, claimed in the same step
-                board = _board()
-                if board is not None:
-                    try:
-                        claim = board.claim_launch(os.environ.get("INTERPLAB_GPU_BOARD_STEP") or os.path.basename(os.path.normpath(state)),
-                                                   rows=rows)
-                    except Exception as error:   # BoardRefused: the limit; BoardError: no push; either way no launch
-                        print("gpu board refused the launch:", str(error)[:200], flush=True)
-                        allowed = False
             if allowed:
                 retained.append(os.path.abspath(state))
             temporary = path + "." + str(os.getpid()) + ".tmp"
@@ -133,24 +122,11 @@ def launch_slot(state, limit, *, read=None, path=None, timing=None):
             if timing is not None:
                 timing.emit("slot_check_end", allowed=False, error_type=type(error).__name__)
             print("launch slot unavailable:", type(error).__name__, flush=True)
-            if claim is not None:
-                board.release(claim_id=claim["claim_id"], why="local slot record failed")
             yield False
             return
         if timing is not None:
             timing.emit("slot_check_end", allowed=allowed, live_instances=len(live), unlisted_reservations=unlisted)
-        try:
-            yield allowed
-        finally:
-            if claim is not None:
-                from interplab.infra import gpu_board
-                gpu_board.finish_launch(board, claim, _receipt(state), step=os.path.basename(os.path.normpath(state)))
-
-
-def _board():
-    """The GPU board, else None. Off by default: ``INTERPLAB_GPU_BOARD`` turns it on; ``--no-board`` forces it off."""
-    from interplab.infra import gpu_board
-    return gpu_board.board_or_none() if gpu_board.enabled() else None
+        yield allowed
 
 
 def start_watchdog(state):
@@ -591,7 +567,6 @@ def main():
     s.add_argument("--max-minutes", type=amount, default=120)
     s.add_argument("--wait-capacity", type=amount, default=0, help="minutes to wait for capacity before launching")
     s.add_argument("--poll-seconds", type=amount, default=POLL_SECONDS, help="seconds between capacity checks")
-    s.add_argument("--no-board", action="store_true", help="turn the GPU board off for this launch (no board claim)")
     s.add_argument("--max-instances", type=int, default=MAX_INSTANCES,
                    help="maximum live or pending local launches; 1 to the user's limit on GPU instances (settings.json)")
     s.add_argument("--max-hourly-usd", type=amount, default=None,
@@ -615,8 +590,6 @@ def main():
     a = ap.parse_args()
     if a.cmd == "start":
         paid.require(a.experimental)     # first: before the session folder, a ledger read or any network call
-    if getattr(a, "no_board", False):
-        os.environ["INTERPLAB_GPU_BOARD"] = "off"
     os.makedirs(getattr(a, "session"), exist_ok=True)
     {"start": start, "fetch": fetch, "status": status}[a.cmd](a)
 

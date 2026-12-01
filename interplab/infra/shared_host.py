@@ -416,8 +416,6 @@ class SharedHost:
         names = set(self.base_names())
         nums = sorted({int(n[6:10]) for n in names if nm_shared.QUEUE_RE.match(n)} |
                       {int(r["n"]) for r in self.clients()})
-        st = self.state()   # a hand-over (gpu_handoff.py) splits the slots: the taker's start after first_n, the offerer's end at last_n
-        nums = [n for n in nums if n > int(st.get("first_n") or 0) and (st.get("last_n") is None or n <= int(st["last_n"]))]
         rows = []
         for n in nums:
             req = {k: v for k, v in (self.read_doc(nm_shared.queue_name(n)) or {}).items() if k != "config"}
@@ -515,18 +513,6 @@ class SharedHost:
         if write:
             cio.write_json(os.path.join(self.dir, "shared_receipt.json"), dict(out, format_version=1))
         return out
-
-
-def _board_guard(host):
-    """With a GPU board configured: a study of this session attaching to a host it has offered withdraws the offer (or
-    stops if the host was already granted to another session). Does nothing without the board."""
-    from interplab.infra import gpu_board as GB
-    if not GB.enabled():
-        return
-    board = GB.board_or_none()
-    if board is not None:
-        from interplab.infra import gpu_handoff as H
-        H.guard_attach(board, host)
 
 
 def restart_helpers(sdir, max_usd, helpers=None, log=print):
@@ -682,7 +668,6 @@ class SharedBackend:
         from interplab.host import nm_orders, nm_shared
         from interplab.infra import backends
         self._wait_open()
-        _board_guard(self.host)
         path = self._client_path(run_id)
         rec = cio.read_json(path, {}, missing_ok=True) or None
         prep = os.path.join(os.path.dirname(path), run_id)

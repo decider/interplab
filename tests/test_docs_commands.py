@@ -41,7 +41,7 @@ NOT_OURS = {"INTERPLAB_"}
 ENTRY_POINTS = ("interplab.exp", "interplab.ledger", "interplab.doctor", "interplab.core.launch", "interplab.common.watch",
                 "interplab.infra.gpu_access", "interplab.infra.hf_store", "interplab.infra.gpu_pool",
                 "interplab.infra.shared_host", "interplab.infra.lambda_session", "interplab.infra.attach_controller",
-                "interplab.infra.gpu_board", "interplab.infra.smoke_gpu_pool", "tools.export_fresh")
+                "interplab.infra.smoke_gpu_pool", "tools.export_fresh")
 # Flags of other programs that the documents show (uv, pip, pytest, git).
 OTHER_PROGRAMS = {"--torch-backend", "--python", "--help", "--durations", "--basetemp", "--rcfile", "--init-file"}  # bash: hooks
 FLAG = re.compile(r"--[a-z][a-z0-9-]*")

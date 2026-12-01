@@ -222,9 +222,8 @@ chat with your agent; set it in your shell.
 | `INTERPLAB_LEDGER` | where the budget ledger lives | `ledger/` |
 | `INTERPLAB_MIN_FREE_GB` | free disk to wait for before fetching results | 1 |
 | `INTERPLAB_EXP_CAPTURE_MB` | size of the cache of results fetched back from storage | 512 |
-| `INTERPLAB_GPU_BOARD` | the shared GPU board for several sessions on one account. Off unless it names a remote: `origin` (or `1`, `on`, `true`, `yes`) for this checkout's origin, or a URL or path. Leave it unset | off |
 
-The kit sets a few more names itself (`INTERPLAB_DEADLINE_UNIX`, the registry, event and board details) or reads them
+The kit sets a few more names itself (`INTERPLAB_DEADLINE_UNIX`, the registry and event details) or reads them
 only in tests. `INTERPLAB_LAUNCH_TYPES` narrows one launch to some of the study's own machine types and can never add one. The table below lists each with who sets it; you do not need to set them.
 
 ## Every environment variable
@@ -243,7 +242,6 @@ Accounts and settings you will normally set:
 | `INTERPLAB_MAX_INSTANCES` | the most GPU instances on the account at once (default 2, at most 64); wins over `max_gpu_instances` in `settings.json` | you |
 | `INTERPLAB_SETTINGS` | path of another settings file | you, optional |
 | `INTERPLAB_TEST` | `1`: tiny model, mock API replies, emulated hosts. Set it for every free command; leave it unset for a real run | you |
-| `INTERPLAB_GPU_BOARD` | the shared GPU board for several sessions on one account. Off unless it names a remote: `origin` (or `1`, `on`, `true`, `yes`) for this checkout's origin, or a URL or path. Leave it unset | you, rarely |
 | `INTERPLAB_EXP_RAW`, `INTERPLAB_STUDIES`, `INTERPLAB_LEDGER` | where raw outputs, studies and the ledger live | you, optional |
 | `INTERPLAB_MIN_FREE_GB`, `INTERPLAB_EXP_CAPTURE_MB` | disk limits (defaults 1 and 512) | you, optional |
 
@@ -257,7 +255,6 @@ Names the kit sets or reads for itself. You normally leave these alone:
 | `INTERPLAB_EVENTS` | path of the event log | optional |
 | `INTERPLAB_SESSION` | name recorded in events | optional |
 | `INTERPLAB_EXP_WARM_REGISTRY`, `INTERPLAB_EXP_HELD_REGISTRY` | files that list warm and held GPU hosts | optional |
-| `INTERPLAB_GPU_BOARD_BRANCH`, `INTERPLAB_GPU_BOARD_DIR`, `INTERPLAB_GPU_BOARD_SESSION`, `INTERPLAB_GPU_BOARD_STEP` | board branch, folder, session name and step name | optional, only with the board on |
 | `INTERPLAB_ALLOW_NO_TORCH`, `INTERPLAB_ALLOW_TESTS_IN_LIVE_CHECKOUT` | override the two test-run guards | you, in tests only |
 
 ## A short order of work

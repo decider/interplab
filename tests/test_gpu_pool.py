@@ -986,7 +986,6 @@ def test_the_types_named_on_the_command_line_reach_the_launch_without_the_enviro
     argument: the process environment is not written, so nothing is left behind for a later launch to pick up."""
     import argparse
     monkeypatch.delenv("INTERPLAB_LAUNCH_TYPES", raising=False)
-    monkeypatch.setenv("INTERPLAB_GPU_BOARD", "off")
     ap = argparse.ArgumentParser()
     GP.run_args(ap)
     a = ap.parse_args(["--work", str(tmp_path / "w"), "--units", write_units(tmp_path / "u.jsonl", 2), "--adapter",

@@ -17,7 +17,7 @@
   "bar": {"measure": "top_beats_random", "rule": ">=", "threshold": 0.75},
   "stop_rule": {"conditions": ["error_share above 0.5 after 2 units cancels the run", "spend reaches cap_usd"]},
   "cap_usd": 2.0,
-  "hardware": {"gpu_types": {"gpu_1x_a10": 1.29}, "max_gpus": 1, "max_minutes": 45, "work_minutes_estimate": 5},
+  "hardware": {"gpu_types": {"gpu_1x_rtx6000": 0.69, "gpu_1x_a6000": 1.09, "gpu_1x_a10": 1.29}, "max_gpus": 1, "max_minutes": 45, "work_minutes_estimate": 5},
   "seeds": {"units": 40417, "generation": 40418},
   "waves": {"rule": "one wave: one trace unit for each request of each arm, as a chat prompt with thinking off; then stop"},
   "ops": [

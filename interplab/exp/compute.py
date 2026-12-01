@@ -160,31 +160,10 @@ class WarmHost:
                                    self.kind), self.registry)
         except OSError as e:         # the registry only helps the next study find the host; never fail a finished study
             self.log(f"keep-warm: could not write the warm registry ({e})")
-        self._post_board_offer(doc, raw_root)
         self.log(f"KEEP-WARM ({kept_after}): the GPU host stays up idle until {time.strftime('%H:%M:%S UTC', time.gmtime(doc['until']))} "
                  f"({doc['minutes']:g} min, up to {doc['worst_hold_usd']:.2f} USD at {hourly:.2f} USD/h). A later `run` "
                  f"attaches only if it also passes --keep-warm; close it now: python -m interplab.exp warm release --all")
         return doc
-
-    def _post_board_offer(self, doc, raw_root):
-        """With a GPU board configured (``INTERPLAB_GPU_BOARD``): offer the idle host to other sessions until the hold ends
-        (``gpu_handoff.offer_host``). Data only: a taker needs its own approval. Nothing happens without the board;
-        a board error is logged and never fails the study."""
-        try:
-            from interplab.infra import gpu_board as GB
-            if not GB.enabled():
-                return
-            board = GB.board_or_none()
-            if board is not None:
-                from interplab.infra import gpu_handoff as GH
-                o = GH.offer_host(board, self.dir, warm_until=doc["until"], step=os.path.basename(os.path.abspath(raw_root)),
-                                  registry=self.registry)
-                w = GH.start_watcher(self.dir, doc["until"])
-                self.log(f"gpu board: offer {o['offer_id']} posted until {time.strftime('%H:%M:%S UTC', time.gmtime(doc['until']))}; "
-                         f"watcher pid {w['pid']} hands the host over by itself (it dies with a container restart: then the "
-                         f"offer expires and the host closes as without the board)")
-        except Exception as e:   # noqa: BLE001
-            self.log(f"gpu board: offer not posted ({type(e).__name__}: {str(e)[:120]})")
 
     def stop_now(self, why="closed"):
         """Close the host at once and verify its termination (``SharedHost.close``)."""

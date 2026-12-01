@@ -64,27 +64,7 @@ def unregister(dir, path=None):
         keep = [e for e in rows if e.get("dir") != os.path.abspath(dir)]
         if len(keep) != len(rows):
             _write(keep, path)
-    if len(keep) != len(rows):
-        _board_gone([e for e in rows if e.get("dir") == os.path.abspath(dir)])
     return len(keep) != len(rows)
-
-
-def _board_gone(entries):
-    """With a GPU board configured (``INTERPLAB_GPU_BOARD``): the host left the registry (released, closed, handed over),
-    so drop its instance entry and withdraw any open offer. Does nothing without the board; never raises."""
-    try:
-        from interplab.infra import gpu_board as GB
-        from interplab.infra import gpu_handoff as GH
-        for e in entries:
-            GH.stop_watcher(e["dir"])          # by exact PID; a no-op when there is none or it is this process
-        if not GB.enabled():
-            return
-        board = GB.board_or_none()
-        for e in entries:
-            if board is not None and e.get("instance_id"):
-                board.release(instance_id=e["instance_id"], why="warm host left the registry")
-    except Exception as e:   # noqa: BLE001  the board must never break a release
-        print(f"gpu board: not updated on release ({type(e).__name__})")
 
 
 def entry_for(host, doc, raw_root, study_id, kind):

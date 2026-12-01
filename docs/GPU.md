@@ -27,10 +27,10 @@ then look into why. Run these in order; each is safe to repeat:
    `python -m interplab.infra.attach_controller NEWDIR all_done --max-usd N` and
    `python -m interplab.infra.lambda_session watchdog --state NEWDIR`. **Write the instance id, price, launch time and
    deadline into `plans/` at launch**; this step needs them.
-6. Settle from the receipts with `ledger settle` ([section 5](#5-money-safety-honestly)).
+6. Settle from the receipts with `ledger settle` ([section 4](#4-money-safety-honestly)).
 
 This path was tested piece by piece, never with a real restart of the launching machine
-([section 8](#8-what-has-been-measured-and-what-has-not)). A timeout does not prove a launch failed: check the
+([section 7](#7-what-has-been-measured-and-what-has-not)). A timeout does not prove a launch failed: check the
 instance list before you retry. Kill by exact process id.
 
 ## 1. What a paid run does, in order
@@ -42,10 +42,9 @@ python -m interplab.exp run SPEC --backend lambda --experimental --allow-launch 
 0. **The typed flag.** Paid GPU routes are experimental, so every command that can rent a GPU refuses unless you add
    `--experimental`. It is checked first, before the ledger or any network call, and the refusal points to
    [LIMITS.md](LIMITS.md) (the honesty page). It covers `exp run`, `exp chain`, `core.launch start`, `lambda_session launch`,
-   `shared_host start`, `gpu_pool run` and `gpu_board take`. A slot on a shared host whose own record says it is a
+   `shared_host start` and `gpu_pool run`. A slot on a shared host whose own record says it is a
    rented GPU needs `--experimental` and `--allow-launch` on any `--backend`, also `pool-local`; an emulated local
-   host needs neither. An automatic take of an offered warm host happens only inside a `--backend lambda` run, which
-   already passed `--experimental`. `exp interactive` skips the rules, the smoke test and the lock, so it
+   host needs neither. `exp interactive` skips the rules, the smoke test and the lock, so it
    refuses a paid backend outright. Under `INTERPLAB_TEST=1` every paid route refuses, flag or not: a rented GPU would
    only run the tiny test model.
 1. **Gates.** The ledger should hold the worst case under the study id (`ledger reserve`). `run` refuses without it,
@@ -64,7 +63,7 @@ python -m interplab.exp run SPEC --backend lambda --experimental --allow-launch 
    that is set, in any file; no host file imports `interplab` or names a key variable; every repo the host reads is
    public, ungated and pinned to a commit; the boot bundle fits 900,000 bytes. The launcher runs the same key check on
    the commands it will run on the host and on any uploaded file. The names and shapes are `host.key_vars` and
-   `host.key_patterns` in `interplab/config/host_config.json`. Then the live instance count (plus other sessions' claims, if the board is on) must be
+   `host.key_patterns` in `interplab/config/host_config.json`. Then the live instance count must be
    under `max_gpu_instances` in `settings.json` (`INTERPLAB_MAX_INSTANCES` wins over the file; default 2).
 4. **Capacity wait.** `interplab.core.launch start` starts the **watchdog first** and waits until it says it is ready.
    It has no default instance type: `--types` is required, so a launch never takes a type, or a price, that nobody
@@ -195,24 +194,7 @@ one before, and the chain closes the host at the end (`--leave-warm` keeps it). 
 machine. Exit code 0 means every link passed, 1 means refused before anything ran, 3 means stopped or not every link
 passed. The record is `runs/exp/chains/chain_<time>.json`, beside the raw folders.
 
-## 4. The shared GPU board
-
-For several agent sessions that share one cloud account. **Off by default.** It lets them count GPUs together and
-pass an idle warm host on. It is data, never approval: a taker needs its own approval and ledger reservation.
-
-- **Turn it on:** set `INTERPLAB_GPU_BOARD` to `origin` (this checkout's `origin` remote; the words `1`, `on`, `true`
-  and `yes` mean the same) or to a git URL or path. Nothing needs to be set to keep it off. Off words (`off`, `0`,
-  `false`, `no`, `none`) turn it off; `--no-board` does so for one `run`. Under `INTERPLAB_TEST=1` it stays off unless named.
-- **What it writes:** an orphan git branch `gpu-board` on that remote (`INTERPLAB_GPU_BOARD_BRANCH` renames it), one file
-  `board/<session>.json` per session so two sessions never write one file. The local clone is in `runs/gpu_board/`.
-  Session name: `INTERPLAB_GPU_BOARD_SESSION`, else automatic. It never writes an IP address, Jupyter link or token.
-- **Effects:** a launch claim counts toward the instance limit and is pushed in the same step as the count, so two
-  sessions cannot both take the last slot; a finished warm host is offered until its hold ends; `exp run` takes a
-  matching offer by itself (`--no-shared-take` opts out).
-- **Commands:** `python -m interplab.infra.gpu_board status|claim|release|offer|take|serve|receipt` (`status --no-lambda`
-  reads no provider data). In the project this kit came from, a hand-over was never tested on a real GPU.
-
-## 5. Money safety, honestly
+## 4. Money safety, honestly
 
 The checks below are code that runs on your own machine. They hold on `exp run` and `chain` and the pool they use.
 `interactive` runs only on free backends (`local`, `pool-local`): it skips the design rules, the smoke test and the
@@ -265,14 +247,14 @@ someone set on getting around them.
   rather than post a second one; the watchdog keeps reconciling. Check the instance list.
 - A cost shown on a cost line or a receipt is an upper bound (minutes times the hourly price). The provider's invoice
   is the bill. "Termination verified" means the provider's list no longer showed the instance.
-- With the board off (the default), two machines that launch in the same seconds each read the instance list on
-  their own, so both can pass the limit check.
+- Two machines that launch in the same seconds each read the instance list on their own, so both can pass the
+  limit check.
 
 **After a restart of your machine:** see [If your machine restarts](#if-your-machine-restarts). Then settle with
 `ledger settle --step ID --usd X --receipt PATH` from the receipts: `chain` prints that line for each study, and
 `warm release` prints the machine's bill.
 
-## 6. Results storage
+## 5. Results storage
 
 - **Off unless you pass `--hf-sync PREFIX`** (any backend; the prefix is the whole folder in your dataset, for example `studies/my_study`). It needs both `HF_TOKEN` (write access) and the
   dataset name (`hf_dataset` in `settings.json` or `INTERPLAB_HF_DATASET`, `user/name`). With either missing the run
@@ -288,7 +270,7 @@ someone set on getting around them.
   from verified uploads with no network. `--no-hf-sync` is still accepted and changes nothing. Without a prefix, `exp hf-sync` uses `<hf_prefix>/<study id>` (`hf_prefix` in `settings.json` or `INTERPLAB_HF_PREFIX`, default `studies`).
 - Keep free disk above 3 GB; `INTERPLAB_MIN_FREE_GB` changes the pool's disk-guard threshold.
 
-## 7. Checks you can run for free
+## 6. Checks you can run for free
 
 | Command | Shows |
 |---|---|
@@ -304,7 +286,7 @@ Use `INTERPLAB_TEST=1` and no keys for the emulated ones. Without it, `--backend
 unless you pass `--real-model`, which downloads the study's real model to this machine. `smoke` already runs one unit
 of each GPU op on `pool-local`.
 
-## 8. What has been measured, and what has not
+## 7. What has been measured, and what has not
 
 The numbers below come from the project this kit was cut from: 8 boots of one GPU type (an H100 PCIe) in one region, read
 from receipts. `interplab/exp/receipts.json` holds the boot, close and fetch rows (its boot note quotes 17.4 min as the
@@ -324,7 +306,7 @@ Two of the 8 boots took about 17 minutes each, which may be a fixed provider del
 never came up were reported, second hand, as replaced after about 20 minutes. The session gives up waiting for Jupyter 15 minutes after
 the instance is active (`lambda_session launch --endpoint-wait`, default 900 s); terminate and replace a host that is still booting after 20 minutes.
 
-Not proven in the kit: a hand-over through the board; keep-warm with more than one GPU; the attached-filesystem
+Not proven in the kit: keep-warm with more than one GPU; the attached-filesystem
 cache in the boot script (`--file-system` on `core.launch start`; one real attempt was cut short); the effect of a
 container restart on every helper at once (each piece is tested alone).
 
@@ -334,11 +316,11 @@ and about 7 minutes after the launch request, the later studies attached to the 
 6.3 and 5.7 minutes after the terminate request. They did not test more than one GPU (the project the kit was cut from
 ran one study on three GPUs at once; see [STATUS.md](STATUS.md#status-and-limits)), a long capacity wait, a restart
 of the launching machine, the watchdog firing, a health check or a spend cap cancelling a study, the `ablate`, `steer`,
-`score_text`, `trace` and `agent_episode` operations, large result files, models over 4 billion parameters or the board.
+`score_text`, `trace` and `agent_episode` operations, large result files or models over 4 billion parameters.
 `receipts.json` holds two rows from the first run: `boot_small_model` (6.8 minutes, one measurement) and the rate
 `hf_generate_4b_one_at_a_time` (19.7 tokens a second inside the operation, 16.8 over the whole slot).
 
-## 9. Limits
+## 8. Limits
 
 - **One provider** (Lambda Cloud): the API calls, instance names, receipt format and Jupyter transport are tied to it.
 - **Your machine:** tested on Python 3.12 and Linux only. macOS should work and was not tested. Windows is not

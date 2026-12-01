@@ -121,13 +121,6 @@ def _private_capacity_cache(tmp_path, monkeypatch):
 
 
 @pytest.fixture(autouse=True)
-def _gpu_board_off_in_tests(monkeypatch):
-    """A test must never reach a real board branch: the board is off for every test, and a test that wants one sets
-    ``INTERPLAB_GPU_BOARD`` to a local bare repository."""
-    monkeypatch.setenv("INTERPLAB_GPU_BOARD", "off")
-
-
-@pytest.fixture(autouse=True)
 def _restore_environ():
     """Every test starts from the environment it found and leaves it unchanged (some helpers set variables for good)."""
     before = dict(os.environ)

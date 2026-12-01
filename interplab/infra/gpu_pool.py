@@ -586,7 +586,6 @@ class Worker:
         self.stalled = False
         self.cut_overdue = False     # cancelled, and the host had not ended the order within the grace period
         self.resumed_at = None
-        self.launch_path = None      # "launched", or "took offer X" (GPU board hand-over)
         self.held_s = 0.0            # seconds spent idle under a hold on fail
         self.resume_seen = 0         # the last ``Pool.resume`` this worker answered
         self.keep_batch = False      # a local disk error mid-batch: keep the claim and the host for a re-attach
@@ -600,7 +599,7 @@ class Worker:
                     launched_at=self.launched_at, opened_at=self.opened_at, units_done=self.units_done,
                     batches=self.batches, batch=None if not self.batch else self.batch["batch_id"],
                     batch_units=None if not self.batch else len(self.batch["units"]), reason=self.reason,
-                    error=self.error, cost=self.cost, closed_ok=self.closed_ok, launch_path=self.launch_path, held_minutes=round(self.held_s / 60.0, 3),
+                    error=self.error, cost=self.cost, closed_ok=self.closed_ok, held_minutes=round(self.held_s / 60.0, 3),
                     updated=self.pool.now())
 
     def save(self):
@@ -675,18 +674,7 @@ class Worker:
     # -- open
     def _open(self):
         p = self.pool
-        backend = None
-        was_open = (cio.read_json(self.path("session.json"), {}, missing_ok=True) or {}).get("status") in ("open", "launching")
-        if p.shared_take is not None and not was_open:     # opt-in: an offered warm host first, else launch as today
-            try:
-                backend = p.shared_take(self.wid)
-            except Exception as e:   # noqa: BLE001  the board never stops a launch
-                self.say(f"shared take failed ({type(e).__name__}: {str(e)[:120]}); launching")
-        self.launch_path = getattr(backend, "launch_path", None) or ("launched" if p.shared_take is not None else None)
-        if p.shared_take is not None:
-            self.say(f"launch path: {self.launch_path}")
-            p.event("launch_path", worker=self.wid, path=self.launch_path)
-        self.host = GT.HostSession(self.path("session.json"), self.path("hs"), backend or p.backend_factory(self.wid), p.cfg,
+        self.host = GT.HostSession(self.path("session.json"), self.path("hs"), p.backend_factory(self.wid), p.cfg,
                                    p.max_minutes, label=self.wid, log=p.log, now=p.now,
                                    sleep=p.sleep, poll_s=p.open_poll_s, extra=dict(max_minutes=p.max_minutes,
                                                                                     worker=self.wid),
@@ -1205,8 +1193,6 @@ class Worker:
         out.update(worker=self.wid, cost_usd=_usd(self.cost_usd()), cost_unknown=unknown, units_done=self.units_done,
                    reason=self.reason, held_minutes=round(self.held_s / 60.0, 3),
                    hold_usd=_usd(self.held_s / 3600.0 * self.rate))
-        if self.launch_path:
-            out["launch_path"] = self.launch_path
         if "cost_upper_bound_usd" not in out and not unknown and c.get("cost_usd") is not None:
             out["cost_upper_bound_usd"] = _usd(c["cost_usd"])
         if self.opened_at is None and not unknown and not out.get("cost_usd"):
@@ -1299,7 +1285,7 @@ class Pool:
                  give_up_minutes=None, stall_minutes=10.0, tick_s=5.0, open_poll_s=10.0, status_every_s=30.0,
                  instance_count=None, instance_limit=GT.MAX_INSTANCES, count_ttl_s=20.0, instance_retry_s=30.0,
                  net_tries=8, net_wait_s=30.0, index_wait_s=60.0, cancel_grace_s=120.0, close_timeout_s=3600,
-                 rate_window_s=600.0, reload_wait_s=180.0, deadline_unix=None, boot_minutes=0.0, shared_take=None,
+                 rate_window_s=600.0, reload_wait_s=180.0, deadline_unix=None, boot_minutes=0.0,
                  fit_share=0.9, fatal_types=(), refused_limit=3, now=time.time, sleep=time.sleep,
                  log=print, hold=False, hold_idle_minutes=10.0):
         self.work = os.path.abspath(work)
@@ -1309,8 +1295,6 @@ class Pool:
         # opt-in (None = as before): a worker added mid-run is costed only to the pool's hard deadline, plus its boot
         self.deadline_unix, self.boot_minutes = deadline_unix, float(boot_minutes)
         self.base_max_usd_arg = float(max_usd)
-        # opt-in (GPU board): ``shared_take(wid)`` returns a backend on an offered warm host, or None to launch as today
-        self.shared_take = shared_take
         self.max_usd, self.max_minutes, self.rate_usd_h = float(max_usd), float(max_minutes), float(hourly_usd)
         self.batch_minutes, self.min_work_minutes = float(batch_minutes), float(min_work_minutes)
         self.wait_capacity = float(wait_capacity)
@@ -2011,36 +1995,6 @@ def parse_types(items, default_usd=None):
     return types, (max(rates) if rates else None)
 
 
-def make_shared_take(a, cfg, files, one_worker_usd, log=None):
-    """The pool's ``shared_take`` when the GPU board is on (``INTERPLAB_GPU_BOARD``), else None: before a worker launches it
-    looks at the board's offers and takes a fitting warm host (``gpu_handoff.auto_take``), which the worker then uses
-    through a shared-host backend. ``--no-shared-take`` turns it off for the run. The taker's cap is one worker's
-    ``--max-minutes`` and its USD, counted from the hand-over."""
-    from interplab.infra import gpu_board as GB
-    if not GB.enabled():
-        return None
-    board = GB.board_or_none()
-    if board is None:
-        return None
-    from interplab.infra import gpu_handoff as GH
-    from interplab.infra import shared_host as SH
-    log = log or print
-    types = [t.split(":")[0] for t in (getattr(a, "gpu_types", None) or [])] or None
-
-    def take(wid):
-        got = GH.auto_take(board, files=files, cfg=cfg, step=os.path.basename(os.path.abspath(a.work)),
-                           reserved_usd=min(float(a.max_usd), one_worker_usd), max_minutes=a.max_minutes,
-                           batch_minutes=a.batch_minutes, workdir=os.path.abspath(a.work), allowed_types=types, log=log)
-        if got is None:
-            return None
-        be = SH.SharedBackend(got["dir"], cfg, files, GT.study_name(os.path.join(a.work, "sessions")),
-                              max_usd=min(float(a.max_usd), one_worker_usd))
-        be.launch_path = got["path"]
-        return be
-
-    return take
-
-
 def step_backend_factory(kind, cfg, root, **kw):
     """One backend per worker, each made as a single-session driver makes its own (``gpu_transport.make_backend``), so a
     worker launches, caps, fetches and closes exactly as that driver's one session does today."""
@@ -2063,8 +2017,6 @@ def run_args(ap):
                     help="only the session that holds the user's approval, after the go-ahead and the budget reservation (a launch spends money)")
     ap.add_argument("--wait-capacity", type=amount, default=0, help="minutes each launch attempt searches for capacity "
                                                                    "(polls every 5 s); required for lambda")
-    ap.add_argument("--no-shared-take", action="store_true",
-                    help="do not take another session's offered warm GPU: always launch")
     ap.add_argument("--max-usd", type=amount, required=True, help="worst-case spend of the whole pool, boots included")
     ap.add_argument("--max-minutes", type=amount, required=True, help="each worker's hard limit, from its launch request")
     ap.add_argument("--batch-minutes", type=amount, default=15.0)
@@ -2102,8 +2054,6 @@ def build_pool(a, **over):
               wait_capacity=a.wait_capacity, stall_minutes=a.stall_minutes, tick_s=a.tick_seconds,
               open_poll_s=a.poll_seconds, fatal_types=(backends.LaunchRefused,),
               instance_count=GT.live_instance_count if a.backend == "lambda" else None)
-    if a.backend == "lambda" and not getattr(a, "no_shared_take", False):
-        kw["shared_take"] = make_shared_take(a, cfg, files, one)
     kw.update(over)
     factory = step_backend_factory(a.backend, cfg, os.path.join(a.work, "sessions"), allow=a.allow_launch,
                                    wait_capacity=a.wait_capacity, hourly_usd=rate, python=a.python, files=files,
