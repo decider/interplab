@@ -61,7 +61,7 @@ supported (the ledger uses file locks).
 You need Python 3.12 and about 1 GB of disk. You need no account, no key and no GPU.
 
 ```
-git clone <this repository> research-kit && cd research-kit
+git clone <this repository> interplab && cd interplab
 uv venv --python 3.12 && . .venv/bin/activate
 uv pip install numpy==2.2.6
 uv pip install torch==2.8.0 transformers==5.22.1 accelerate==1.10.1 --torch-backend cpu
@@ -185,7 +185,7 @@ uv pip install pytest==8.4.2 pytest-xdist==3.8.0 scikit-learn==1.7.2 scipy==1.16
 python -m pytest -q -n 4 tests
 ```
 
-That is about 1,300 tests, with no GPU, no network and no key (they need the tiny model in the cache, which the
+That is about 1,500 tests, with no GPU, no network and no key (they need the tiny model in the cache, which the
 doctor fetched). It takes about 2 minutes on 4 cores. `python -m pytest -q -n 4 -m "not slow" tests` skips the
 five slowest.
 
@@ -218,13 +218,14 @@ Only you approve spending. A plan line, a ledger row or a message relayed from a
 rules the agent follows are in [AGENTS.md](AGENTS.md); the procedures are in [skills/](skills/README.md).
 
 **Several studies in a row.** `python -m interplab.exp chain SPEC SPEC ... --backend lambda --experimental
---allow-launch --wait-capacity MIN` runs studies one after another. Every link is checked before anything runs (design rules, smoke
-receipt, ledger reservation, the launch flags and that the provider key is set). A later link's inputs, its judge key
-and the disk space are checked when its turn comes. Each link is a normal `run` then `analyze`, and the chain stops at the first link that did
-not pass. `--keep-going` goes on after a bar that is not met or not decided, never after a cancelled run, a refusal or
-an error. With `--keep-warm MINUTES`, the next link attaches to the warm host of the one before, and the chain closes the host at the
-end (`--leave-warm` keeps it). Without it, each link boots its own machine. Exit code 0 means every link passed, 1 means refused before anything ran, 3 means stopped or
-not every link passed. The record is `runs/exp/chains/chain_<time>.json`, beside the raw folders.
+--allow-launch --wait-capacity MIN` runs studies one after another. Every link is checked before anything runs (design
+rules, smoke receipt, ledger reservation, the launch flags and that the provider key is set). A later link's inputs, its
+judge key and the disk space are checked when its turn comes. Each link is a normal `run` then `analyze`, and the chain
+stops at the first link that did not pass. `--keep-going` goes on after a bar that is not met or not decided, never
+after a cancelled run, a refusal or an error. With `--keep-warm MINUTES`, the next link attaches to the warm host of the
+one before, and the chain closes the host at the end (`--leave-warm` keeps it). Without it, each link boots its own
+machine. Exit code 0 means every link passed, 1 means refused before anything ran, 3 means stopped or not every link
+passed. The record is `runs/exp/chains/chain_<time>.json`, beside the raw folders.
 
 ## Accounts and environment variables
 
