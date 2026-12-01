@@ -1,17 +1,19 @@
 # interplab
 
-**An interpretability lab that a coding agent runs for you.** Ask a question about an open model ("which neurons make
-it do this?") and set a budget. Your agent designs the study, locks the plan before any data exists, runs it on a
-rented GPU under a spending cap and writes it up. Nothing spends money until you say yes.
+**Your coding agent runs interpretability experiments on open models.** It plans the study, runs it on a GPU within
+your budget, and writes it up.
 
-- **Neuron tools.** `record`, `ablate` and `steer` single MLP neurons of Qwen3 models, score text by neuron
-  activation, and trace which neurons drive an output.
-- **A study loop with guardrails.** A study spec checked before any spend, a lock on the plan and the pass bar, a
-  budget ledger and a GPU work queue on Lambda Cloud.
-- **Rules and skills for the agent.** `AGENTS.md`, `CLAUDE.md` and step-by-step skills, so Claude Code or Codex runs
-  the same loop every time.
-- **A free demo.** Ten minutes on a CPU, with no accounts, keys or GPU
-  ([below](#try-it-in-ten-minutes-with-no-accounts)).
+You ask a question, such as "which neurons make Qwen3 refuse this prompt?", and set a budget. Then your agent (Claude
+Code or Codex):
+
+1. writes a plan and locks it before any data exists, so the result cannot be tuned after the fact;
+2. checks the plan, prices the worst case and waits for your yes before it spends anything;
+3. rents a GPU, records, switches off or boosts the neurons in question, and stops at the cap;
+4. writes up what it found, null results included.
+
+**What is inside:** neuron tools for Qwen3 models (record, ablate, steer and attribution), the study loop and its
+checks, a budget ledger, a GPU work queue on Lambda Cloud, and the rules and skills your agent follows. Try it free in
+ten minutes on a CPU, with no accounts or GPU ([below](#try-it-in-ten-minutes-with-no-accounts)).
 
 It is not a general interpretability library: [TransformerLens] and [nnsight] cover far more models and methods.
 interplab adds the whole study loop, run by an agent. MIT license, see [LICENSE](LICENSE).
