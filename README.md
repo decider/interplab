@@ -57,7 +57,7 @@ The minimum, set in your shell (copy [.env.example](.env.example) to `.env`):
 | Variable | What it is | Needed for |
 |---|---|---|
 | `LAMBDA_CLOUD_API` | API key from your Lambda Cloud account (the account also needs an SSH key) | renting GPUs |
-| `HF_TOKEN` and `INTERPLAB_HF_DATASET` | a Hugging Face token with write access, and your own private dataset | keeping results off your disk (optional) |
+| `HF_TOKEN` and `INTERPLAB_HF_DATASET` | a Hugging Face token with write access, and your own private dataset | [syncing and revisiting runs](docs/HF_HISTORY.md) (optional) |
 | `INTERPLAB_ANTHROPIC_KEY` | an API key for studies where a model grades the output | only those studies |
 
 Public, ungated models such as Qwen3 need no Hugging Face account. Keys stay on your machine and never go to a GPU
