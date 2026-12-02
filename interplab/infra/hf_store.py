@@ -97,7 +97,7 @@ def list_paths(prefix):
     return out
 
 
-def download_path(path_in_repo, dest):
+def download_path(path_in_repo, dest, *, revision=None):
     """Download one file of the dataset to ``dest`` (atomic rename; the caller checks the sha256) and return ``dest``.
 
     The file goes into a scratch folder beside ``dest``, never the shared hub cache, and the folder is removed
@@ -112,7 +112,8 @@ def download_path(path_in_repo, dest):
     scratch = tempfile.mkdtemp(prefix=".hfdl-", dir=parent)
     try:
         src = hf_hub_download(repo_id(), path_in_repo, repo_type="dataset", token=os.environ["HF_TOKEN"],
-                              local_dir=scratch, cache_dir=os.path.join(scratch, "hub"))
+                              local_dir=scratch, cache_dir=os.path.join(scratch, "hub"),
+                              **({"revision": revision} if revision is not None else {}))
         os.replace(src, dest)   # same disk, so a rename: whole file or none
     finally:
         shutil.rmtree(scratch, ignore_errors=True)

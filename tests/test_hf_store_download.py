@@ -18,6 +18,7 @@ def test_download_path_uses_scratch_local_dir(tmp_path, monkeypatch):
     def fake_download(repo_id, filename, repo_type=None, token=None, local_dir=None, **kw):
         assert local_dir, "must download into a scratch local_dir, not the shared cache"
         seen["local_dir"] = local_dir
+        seen["revision"] = kw.get("revision")
         p = os.path.join(local_dir, filename)
         os.makedirs(os.path.dirname(p), exist_ok=True)
         with open(p, "wb") as fh:
@@ -30,6 +31,9 @@ def test_download_path_uses_scratch_local_dir(tmp_path, monkeypatch):
     dest = tmp_path / "out" / "unit.npz"
     assert hf_store.download_path("prefix/results/u/unit.npz", str(dest)) == str(dest)
     assert dest.read_bytes() == b"payload"
+    assert seen["revision"] is None
+    hf_store.download_path("prefix/results/u/unit.npz", str(dest), revision="pinned")
+    assert seen["revision"] == "pinned"
     assert not os.path.exists(seen["local_dir"])          # scratch folder removed
     assert sorted(os.listdir(dest.parent)) == ["unit.npz"]  # nothing else left beside it
 

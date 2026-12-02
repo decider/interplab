@@ -38,7 +38,7 @@ WRITTEN_LATER = [re.compile(p) for p in (
 # Names a document may show that the code does not read: other programs' variables.
 NOT_OURS = {"INTERPLAB_"}
 # Every program of the kit that takes flags. A new one is added here, or its flags fail the "exists somewhere" test.
-ENTRY_POINTS = ("interplab.exp", "interplab.ledger", "interplab.doctor", "interplab.core.launch", "interplab.common.watch",
+ENTRY_POINTS = ("interplab.exp", "interplab.exp.hf_history", "interplab.ledger", "interplab.doctor", "interplab.core.launch", "interplab.common.watch",
                 "interplab.infra.gpu_access", "interplab.infra.hf_store", "interplab.infra.gpu_pool",
                 "interplab.infra.shared_host", "interplab.infra.lambda_session", "interplab.infra.attach_controller",
                 "interplab.infra.smoke_gpu_pool", "tools.export_fresh")
