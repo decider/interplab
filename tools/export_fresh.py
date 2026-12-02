@@ -87,6 +87,9 @@ ALLOW = [
     {"rule": "secret_assign", "path": "tests/test_lambda_ssh_key.py",
      "value": r"TOKEN = \"tok_0123456789abcdef-never-in-a-message",
      "why": "a made-up value, plainly marked, fed to the check to prove it never prints values"},
+    {"rule": "host_account", "path": "docs/COMPARISON.md",
+     "value": r"github\.com/(?:zjunlp|view321|akozlo|marcopatzelt|TransformerLensOrg|ndif-team)",
+     "why": "links to six public third-party projects the comparison page names; none is our account"},
     # This tool and its test hold the rule patterns and plant fake values built at run time.
     {"rule": "model_name", "path": "tools/export_fresh.py", "why": "the pattern of the model_name rule"},
     {"rule": "home_path", "path": "tools/export_fresh.py", "value": r"/home/user",

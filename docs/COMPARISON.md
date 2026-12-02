@@ -1,18 +1,45 @@
-# How this kit compares with public tools (as of November 2026)
+# How this kit compares with public tools (as of December 2026)
 
-**Short answer.** This kit is a thin, strict layer for one situation: one person, an AI coding agent, small studies on
-whole rented GPUs bought by the hour, and a dollar budget. Part of its money control is code and part is a rule the
-agent follows (the ledger is advisory). Many public tools do parts of this much better, especially renting machines on
-many clouds, tracking runs, and running model evaluations. No tool we read checks a study's design before spending,
-locks the pass bar and reserves the worst-case cost in a ledger, all together. That claim is limited to the pages we
-read. It is not proof that no such tool exists. The kit itself has had three small paid runs
+**Short answer.** Almost nothing here is new on its own, and an AI agent that runs interpretability studies is not
+new either. Open projects such as Mechanist and AutoInterp do it, and Goodfire sells it as a product. The neuron
+operations are standard (TransformerLens, nnsight and pyvene do far more), and so is the `trace` method (rank neurons by
+activation times gradient, then zero the top ones against random ones). Locking a pass bar before the data, a
+worst-case dollar check before renting a GPU, and deadline watchdogs all exist elsewhere too (falsify, Grad, Arrakis,
+rentrig). What this kit offers is a bundle for one situation: one person, a coding agent, small studies on rented GPUs
+and a dollar budget. One study file has its design rules checked before any spend, its bar locked with every change
+recorded, its worst case reserved in a ledger that refuses to pass a ceiling, a smoke receipt tied to the exact spec
+and code, emulated GPU hosts that run the real host code on your CPU, and a human yes before each paid step. We did not
+find that whole bundle in one open project, but Grad comes close on the money and pre-registration guards. That is a
+statement about the pages we read, not proof. The kit has had three small paid runs
 ([STATUS.md](STATUS.md#what-has-been-tested)); that is not a reliability record.
 
-How we know: a helper read each tool's own pages (docs, README, package pages) in November 2026, and a second helper
-re-checked the claims. We ran none of these tools. "Not found" means "not in the pages read", not "does not exist".
-Versions and dates below are from those pages and will age. Check the tool's own page before you decide.
+How we know: in November 2026 a helper read each infrastructure tool's own pages and a second helper re-checked them.
+In December 2026 six helpers searched for overlapping projects (interpretability agents, neuron libraries, research
+agents, agent skill packs, research-hygiene tools, interpretability platforms), a second helper re-checked each area,
+and a third looked for what was missed. We read Mechanist's and Grad's repositories ourselves. We ran none of these
+tools. "Not found" means "not in the pages read", not "does not exist". Versions and dates will age.
 
-## What the kit does that we did not find in the others
+## The projects closest to this kit
+
+| Project | What it shares with the kit | Where it differs (from its own pages) |
+|---|---|---|
+| [Mechanist](https://github.com/zjunlp/Mechanist) (MIT, active since July 2026) | A Claude Code plugin that takes a question about a model's internals to findings: a plan with success criteria, experiments, a verify stage, GPU-hour estimates and cost records | Far more methods (causal attribution, circuit discovery, sparse autoencoders, probing). Runs on your own GPUs; no dollar cap, ledger or GPU rental found; the plan can be revised and rerun, with no lock found |
+| [Grad](https://github.com/view321/Grad) (MIT, August 2026) | Its README: "Nothing reaches paid hardware without a passing preflight for that exact submission, a pre-registered prediction, room under the project's ceiling" | General machine learning, not interpretability; sends jobs to Modal, HF Jobs, Kaggle or SSH; no capacity-polling GPU pool found |
+| Goodfire Silico and its Scribe agent | A hosted product: an agent takes an interpretability goal, plans and runs experiments on GPUs, critic agents check the work | Closed and paid; whether it has caps or locked bars was not found |
+| [AutoInterp](https://github.com/akozlo/AutoInterp) | Claude or Codex CLI agents take an interpretability question to a report | Early; no cap, GPU rental or built-in neuron operations found |
+| [rentrig](https://github.com/marcopatzelt/rentrig), Arrakis GPU MCP | An agent rents a GPU under a hard dollar cap with deadline watchdogs; Arrakis counts each rental at its worst case before renting | No study design, bar lock or interpretability |
+| falsify (PRML), Science Superpowers, Agent Lab Kit | The pass criteria are fixed before the run, and a change is caught | No money or GPU handling |
+| [TransformerLens](https://github.com/TransformerLensOrg/TransformerLens), [nnsight](https://github.com/ndif-team/nnsight), pyvene, EAP-IG | Every neuron operation the kit has, and many more; EAP-IG ranks by gradient attribution and tests the top set | No study loop; that is not their job |
+| MAIA, Anthropic's auditing agents, Petri | Earlier agents that run experiments on a model's internals or behavior | No cost or study safeguards |
+
+Do not read this kit as a new method or a first. Read it as a careful packaging of known ideas for small, cheap
+interpretability studies run by an agent.
+
+## Infrastructure: what the kit does that we did not find in the tools we read in November
+
+This table covers the infrastructure tools read in November. The December search found projects that cover parts of
+it: Grad has a pre-registered prediction, a preflight per submission and a spending ceiling in front of paid jobs,
+and Arrakis checks each GPU rental at its worst case. See the table above.
 
 | Kit feature | What the others do instead |
 |---|---|
@@ -41,10 +68,10 @@ Versions and dates below are from those pages and will age. Check the tool's own
 | Pipelines with caching and "run B when A finishes" | Prefect, Dagster, Metaflow, Snakemake, DVC | `chain` runs studies in a fixed order on one warm GPU and stops at the first bar not met (`--keep-going` goes on); no scheduler, no caching, no branching |
 | A large library of ready-made model evaluations, a log viewer, per-sample limits | Inspect and its extensions, lm-evaluation-harness | Graders you write; no benchmark library |
 | Interventions on models you do not host | nnsight with NDIF (free remote access) | Needs your own rented GPU |
-| Full autonomous idea-to-paper loops | Several agent research projects | A human approves each paid step; no paper writing |
+| Full autonomous idea-to-paper loops, literature review, many more interpretability methods | Mechanist, Sakana AI Scientist, Agent Laboratory and other agent research projects | A human approves each paid step; no paper writing |
 | Notarized timestamps for a plan | PRML and `falsify`, OSF, AsPredicted | A local hash in `lock.json`, no outside witness |
 | One request rejected before it is sent when its reserved cost would pass a budget | LiteLLM | A pool cap in the API caller (`Caller`), not a gateway |
-| A large user base, active maintenance, many integrations | All of the above | One person's tool, not maintained as a product. Two small paid runs of the kit itself (one GPU type, small studies); MIT license |
+| A large user base, active maintenance, many integrations | All of the above | One person's tool, not maintained as a product. Three small paid runs of the kit itself (one GPU type, small studies); MIT license |
 
 ## When to use something else instead
 
@@ -75,7 +102,7 @@ kit is not built as a set of plug-ins today. A user who wants one piece should c
 
 ## Sources and limits
 
-These come from the checked notes of a November 2026 survey: SkyPilot, dstack, ten GPU or queue tools (Modal,
+These come from the checked notes of a November 2026 survey and a December 2026 search for overlapping projects. November covered: SkyPilot, dstack, ten GPU or queue tools (Modal,
 Runpod, Vast.ai, Ray, ClearML, submitit, Kueue and others), eight pipeline tools, seven tracking tools, nine
 evaluation tools, fifteen agent research projects, and pre-registration, budget and sync tools. Most pages were read
 through a text fetch. Some GitHub pages could not be opened, so activity was judged from package-release dates. Treat
